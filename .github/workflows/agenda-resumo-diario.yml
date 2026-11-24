@@ -1,5 +1,9 @@
 name: Agenda — Resumo Diário WhatsApp
 
+concurrency:
+  group: agenda-resumo-diario
+  cancel-in-progress: false
+
 on:
   schedule:
     - cron: '0 11 * * *'  # 08:00 horário de Brasília (UTC-3)
@@ -8,6 +12,7 @@ on:
 jobs:
   enviar:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Chamar edge function agenda-cron
         run: |
