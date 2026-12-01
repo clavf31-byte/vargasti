@@ -1,0 +1,9 @@
+# Quality Gate - requer aprovação de owner para mudanças na régua
+
+.github/workflows/quality-gate.yml @clavf31
+.github/CODEOWNERS @clavf31
+eslint.quality.config.mjs @clavf31
+.editorconfig @clavf31
+scripts/qualidade/ @clavf31
+package.json @clavf31
+package-lock.json @clavf31

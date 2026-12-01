@@ -1,0 +1,117 @@
+name: Quality Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  pull-requests: write
+  checks: write
+  contents: read
+
+jobs:
+  eslint-catraca:
+    name: ESLint (Catraca)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@a5ac7e51b41094c7467193b87f5280351619b4ef
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@60edb5dd545a775178fbb3ce9ffb1e9b503389c5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: ESLint base branch
+        run: npx eslint . --format json > /tmp/base-eslint.json || true
+        env:
+          GITHUB_REF: refs/heads/${{ github.base_ref }}
+
+      - name: ESLint PR branch
+        run: npx eslint . --format json > /tmp/pr-eslint.json || true
+
+      - name: Catraca ESLint
+        run: |
+          python3 scripts/qualidade/catraca.py \
+            --base /tmp/base-eslint.json \
+            --pr /tmp/pr-eslint.json \
+            --format eslint \
+            --diff
+
+  npm-audit:
+    name: Vulnerabilidades (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@a5ac7e51b41094c7467193b87f5280351619b4ef
+
+      - uses: actions/setup-node@60edb5dd545a775178fbb3ce9ffb1e9b503389c5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: npm audit
+        run: npm audit --audit-level=moderate
+
+  duplicacao:
+    name: Duplicação (jscpd)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@a5ac7e51b41094c7467193b87f5280351619b4ef
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@60edb5dd545a775178fbb3ce9ffb1e9b503389c5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: jscpd
+        run: npx jscpd --reporters json --output /tmp/jscpd.json . || true
+
+      - name: Exibir resultado
+        if: always()
+        run: cat /tmp/jscpd.json | jq . 2>/dev/null || echo "jscpd não gerou resultado"
+
+  teste:
+    name: Testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@a5ac7e51b41094c7467193b87f5280351619b4ef
+
+      - uses: actions/setup-node@60edb5dd545a775178fbb3ce9ffb1e9b503389c5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Testes
+        run: npm test 2>&1
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@a5ac7e51b41094c7467193b87f5280351619b4ef
+
+      - uses: actions/setup-node@60edb5dd545a775178fbb3ce9ffb1e9b503389c5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
