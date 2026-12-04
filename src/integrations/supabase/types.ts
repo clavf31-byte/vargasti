@@ -2253,12 +2253,14 @@ export type Database = {
           data_vencimento: string
           data_visualizacao: string
           desconto: number
+          descricao: string
           id: string
           impostos: number
           motivo_rejeicao: string
           notas: string
           numero: string
           numero_formatado: string
+          observacoes: string
           rejected_at: string
           status: string
           status_enum: string

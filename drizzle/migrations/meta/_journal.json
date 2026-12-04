@@ -29,6 +29,13 @@
       "when": 1794318145518,
       "tag": "0003_lock_down_contract_public_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796345210592,
+      "tag": "0004_orcamento_approval_observacoes",
+      "breakpoints": true
     }
   ]
 }
