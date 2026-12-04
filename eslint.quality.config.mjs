@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['dist', 'build', 'node_modules', '.output'] },
+  { ignores: ['dist', 'build', 'node_modules', '.output', '.wrangler', '.vinxi', '.tanstack'] },
   
   js.configs.recommended,
   ...tsPlugin.configs.recommended,
@@ -16,7 +16,6 @@ export default [
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
-      sonarjs,
     },
     rules: {
       // Complexidade
@@ -39,8 +38,8 @@ export default [
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       
       // Vulnerabilidade
-      'sonarjs/no-eval': 'error',
-      'sonarjs/no-unsafe-regex': 'warn',
+      'sonarjs/code-eval': 'error',
+      'sonarjs/slow-regex': 'warn',
     },
   },
 ];
