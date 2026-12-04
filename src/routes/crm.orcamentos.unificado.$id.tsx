@@ -15,6 +15,7 @@ import { obterAvaliacao } from "@/hooks/useAvaliacao";
 import { baixarPDFOrcamento } from "@/lib/pdf-generator";
 import { ArrowLeft, ChevronDown, ChevronUp, FileSpreadsheet, Wrench, CreditCard, CheckCircle2, Download, Share2, Check, X, Mail, Copy, Edit2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { proximaOrdem } from "@/lib/crm/ordenarItens";
 
 export const Route = createFileRoute("/crm/orcamentos/unificado/$id")({
   head: () => ({ meta: [{ title: `Orçamento Unificado · CRM ${client.name}` }] }),
@@ -106,7 +107,7 @@ function OrcamentoUnificadoPage() {
         .from("orcamento_itens")
         .select("*")
         .eq("orcamento_id", id)
-        .order("created_at", { ascending: false });
+        .order("ordem", { ascending: true });
 
       setItens(items || []);
 
@@ -145,6 +146,7 @@ function OrcamentoUnificadoPage() {
           orcamento_id: id,
           user_id: user.id,
           ...item,
+          ordem: proximaOrdem(itens),
         }])
         .select();
 
@@ -267,6 +269,7 @@ function OrcamentoUnificadoPage() {
         status: orcamento.status_enum || orcamento.status,
         desconto: orcamento.desconto,
         impostos: orcamento.impostos,
+        descricao: orcamento.descricao,
         observacoes: orcamento.observacoes,
         approval_url: approvalUrl,
       };

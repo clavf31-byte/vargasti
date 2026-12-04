@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { moverItem } from "@/lib/crm/ordenarItens";
 
 interface OrcamentoItem {
   id?: string;
@@ -62,6 +63,10 @@ export function useOrcamentoItens(orcamentoId?: string) {
     setItens((prev) => prev.filter((_, i) => i !== index));
   }
 
+  function moveItem(index: number, passo: -1 | 1) {
+    setItens((prev) => moverItem(prev, index, passo));
+  }
+
   // Insere os novos antes de apagar os antigos: se o INSERT falhar, nada é perdido.
   async function saveItens(orcamentoIdParam: string) {
     try {
@@ -114,6 +119,7 @@ export function useOrcamentoItens(orcamentoId?: string) {
     addItens,
     updateItem,
     removeItem,
+    moveItem,
     saveItens,
     loadItens,
   };

@@ -1,4 +1,5 @@
-﻿import client from "@/config/client";
+﻿import { AprovacaoItens } from "@/components/crm/AprovacaoItens";
+import client from "@/config/client";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { obterOrcamentoPorToken, aprovarOrcamento, rejeitarOrcamento } from "@/hooks/useOrcamentoApproval";
@@ -200,7 +201,7 @@ function ApproveOrcamentoPage() {
           <div style={{ padding: "28px 32px" }}>
 
             {/* SOLUÇÃO PROTAGONISTA */}
-            {(orcamento?.resumo_executivo || orcamento?.itens?.length > 0) && (
+            {orcamento?.resumo_executivo && (
               <div style={{
                 background: "rgba(13, 208, 215, 0.05)",
                 border: "1px solid rgba(13, 208, 215, 0.2)",
@@ -211,24 +212,9 @@ function ApproveOrcamentoPage() {
                 <div style={{ fontSize: 18, fontWeight: 700, color: "#1a2332", marginBottom: 12 }}>
                   🔧 Sua Solução Está Pronta
                 </div>
-                {orcamento?.resumo_executivo ? (
-                  <div style={{ fontSize: 14, color: "#475569", lineHeight: 1.6, marginBottom: 12 }}>
-                    {orcamento.resumo_executivo}
-                  </div>
-                ) : (
-                  <div>
-                    <div style={{ fontSize: 14, color: "#475569", lineHeight: 1.6, marginBottom: 12 }}>
-                      Será feito:
-                    </div>
-                    <ul style={{ margin: 0, paddingLeft: 20 }}>
-                      {(orcamento?.itens || []).slice(0, 3).map((item: any, idx: number) => (
-                        <li key={idx} style={{ fontSize: 13, color: "#1a2332", marginBottom: 6, fontWeight: 500 }}>
-                          ✓ {item.descricao}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                <div style={{ fontSize: 14, color: "#475569", lineHeight: 1.6 }}>
+                  {orcamento.resumo_executivo}
+                </div>
               </div>
             )}
 
@@ -248,71 +234,15 @@ function ApproveOrcamentoPage() {
                   <div style={{ ...styles.infoValue, fontWeight: 400, color: "#475569", whiteSpace: "pre-wrap" }}>{orcamento.descricao || orcamento.notas}</div>
                 </div>
               )}
-              {orcamento?.observacoes && (
-                <div style={{ ...styles.infoCell, gridColumn: "span 2", borderRight: "none" }}>
-                  <div style={styles.infoLabel}>Observações</div>
-                  <div style={{ ...styles.infoValue, fontWeight: 400, color: "#475569", whiteSpace: "pre-wrap" }}>{orcamento.observacoes}</div>
-                </div>
-              )}
             </div>
 
-            {/* ITENS */}
-            {orcamento?.itens?.length > 0 && (
-              <>
-                <div style={styles.sectionTitle}>Itens do orçamento</div>
-                <table style={{ width: "100%", borderCollapse: "collapse" as const, marginBottom: 24 }}>
-                  <thead>
-                    <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e8edf2" }}>
-                      {["Descrição", "Qtd", "Unitário", "Subtotal"].map((h, i) => (
-                        <th key={h} style={{ padding: "8px 12px", fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.08em", color: "#94a3b8", textAlign: i === 0 ? "left" as const : "right" as const }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orcamento.itens.map((item: any, idx: number) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px", fontSize: 14, color: "#1a2332", fontWeight: 500 }}>{item.descricao}</td>
-                        <td style={{ padding: "12px", fontSize: 14, color: "#64748b", textAlign: "right" as const }}>{item.quantidade}</td>
-                        <td style={{ padding: "12px", fontSize: 14, color: "#64748b", textAlign: "right" as const }}>{fmtBRL(item.preco_unitario || 0)}</td>
-                        <td style={{ padding: "12px", fontSize: 14, color: "#1a2332", fontWeight: 600, textAlign: "right" as const }}>{fmtBRL(item.subtotal || 0)}</td>
-                      </tr>
-                    ))}
-                    {orcamento.itens.map((item: any, idx: number) =>
-                      item.tarefas && item.tarefas.length > 0 ? (
-                        <tr key={`tarefas-${idx}`} style={{ borderBottom: "1px solid #f1f5f9", background: "#f9fafb" }}>
-                          <td colSpan={4} style={{ padding: "12px 12px 12px 32px", fontSize: 13, color: "#475569" }}>
-                            <div style={{ fontSize: 11, fontWeight: 600, color: "#0891b2", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                              O que inclui:
-                            </div>
-                            <ul style={{ margin: 0, paddingLeft: 20 }}>
-                              {item.tarefas.map((tarefa: string, tidx: number) => (
-                                <li key={tidx} style={{ fontSize: 12, color: "#1a2332", marginBottom: 4 }}>
-                                  ✓ {tarefa}
-                                </li>
-                              ))}
-                            </ul>
-                          </td>
-                        </tr>
-                      ) : null
-                    )}
-                  </tbody>
-                </table>
-              </>
-            )}
-
-            {/* TOTAIS */}
-            <div style={{ background: "#f8fafc", borderRadius: 10, padding: "16px 18px", marginBottom: 28 }}>
-              {desconto > 0 && (
-                <>
-                  <div style={styles.totalRow}><span>Subtotal</span><span>{fmtBRL(subtotal)}</span></div>
-                  <div style={styles.totalRow}><span>Desconto</span><span style={{ color: "#22c55e" }}>− {fmtBRL(desconto)}</span></div>
-                </>
-              )}
-              <div style={{ ...styles.totalRow, borderTop: desconto > 0 ? "1px solid #e2e8f0" : "none", marginTop: desconto > 0 ? 8 : 0, paddingTop: desconto > 0 ? 12 : 0, fontSize: 16, fontWeight: 700, color: "#0c2a3e" }}>
-                <span>Total</span>
-                <span style={{ color: "#0891b2" }}>{fmtBRL(orcamento?.total || 0)}</span>
-              </div>
-            </div>
+            <AprovacaoItens
+              itens={orcamento?.itens || []}
+              total={orcamento?.total || 0}
+              desconto={orcamento?.desconto}
+              impostos={orcamento?.impostos}
+              observacoes={orcamento?.observacoes}
+            />
 
             {/* ERRO */}
             {error && (

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { sendApprovalNotification } from "@/lib/api/sendApprovalNotification";
+import { porOrdem } from "@/lib/crm/ordenarItens";
 
 interface ApprovalResult {
   token: string;
@@ -168,7 +169,7 @@ export async function obterOrcamentoPorToken(
 
     return {
       ...orcamento,
-      itens: itens || [],
+      itens: porOrdem(itens || []),
       cliente: { nome: orcamento.cliente_nome },
     };
   } catch (err) {

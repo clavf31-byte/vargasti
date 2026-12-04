@@ -44,7 +44,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
   const [error, setError] = useState<string | null>(null);
   const [showItemForm, setShowItemForm] = useState(false);
   const [showModeloSelector, setShowModeloSelector] = useState(false);
-  const { itens, total, addItens, updateItem, removeItem, saveItens } = useOrcamentoItens(orcamentoId);
+  const { itens, total, addItens, updateItem, removeItem, moveItem, saveItens } = useOrcamentoItens(orcamentoId);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -348,7 +348,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
             placeholder="Ex: Seu notebook vai funcionar novamente. Vamos reparar o carregador danificado e fazer testes."
           />
           <p className="text-xs text-muted-foreground mt-1.5">
-            💡 Se deixar vazio, será gerado automaticamente a partir dos itens
+            💡 Opcional: o quadro em destaque só aparece para o cliente se este campo for preenchido
           </p>
         </div>
 
@@ -368,6 +368,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
           onAddItem={() => setShowItemForm(true)}
           onUpdateItem={updateItem}
           onRemoveItem={removeItem}
+          onMoveItem={moveItem}
         />
 
         {showItemForm && (

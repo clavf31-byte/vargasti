@@ -30,6 +30,7 @@ type Orcamento = {
   impostos?: number;
   data_vencimento: string;
   notas: string;
+  descricao?: string | null;
   observacoes?: string | null;
   data_criacao: string;
   approval_token?: string;
@@ -218,7 +219,8 @@ function OrcamentoDetalhePage() {
       const { data: itens } = await supabase
         .from("orcamento_itens")
         .select("*")
-        .eq("orcamento_id", orcamento.id);
+        .eq("orcamento_id", orcamento.id)
+        .order("ordem", { ascending: true });
 
       const endereco = [cliente.endereco, cliente.cidade, cliente.estado]
         .filter(Boolean)
@@ -242,6 +244,7 @@ function OrcamentoDetalhePage() {
         status: orcamento.status_enum,
         desconto: orcamento.desconto,
         impostos: orcamento.impostos,
+        descricao: orcamento.descricao,
         observacoes: orcamento.observacoes || undefined,
         approval_url: approvalUrl || undefined,
       });

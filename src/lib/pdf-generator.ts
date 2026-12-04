@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { linhasResumo, secoesDeItens, type Secao } from "./crm/secoesOrcamento";
 
 interface OrcamentoItem {
   descricao: string;
@@ -22,6 +23,7 @@ interface OrcamentoPDF {
   status: string;
   desconto?: number;
   impostos?: number;
+  descricao?: string | null;
   observacoes?: string;
   approval_url?: string;
 }
@@ -50,6 +52,142 @@ function addPageIfNeeded(doc: jsPDF, y: number, needed: number, margin: number):
     return margin;
   }
   return y;
+}
+
+const reais = (v: number) =>
+  `${v < 0 ? "- " : ""}R$ ${Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+function margens(doc: jsPDF) {
+  const ml = 14;
+  const mr = doc.internal.pageSize.getWidth() - ml;
+  return { ml, mr, cw: mr - ml };
+}
+
+function colunas(doc: jsPDF) {
+  const { ml, cw } = margens(doc);
+  const desc = cw * 0.46;
+  return {
+    desc: ml,
+    descW: desc,
+    qty: ml + desc,
+    unit: ml + desc + cw * 0.11,
+    fim: ml + cw,
+  };
+}
+
+function desenharDescricao(doc: jsPDF, texto: string | null | undefined, y: number) {
+  if (!texto?.trim()) return y;
+  const { ml, cw } = margens(doc);
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  for (const linha of doc.splitTextToSize(texto.trim(), cw) as string[]) {
+    y = addPageIfNeeded(doc, y, 5, ml);
+    doc.setTextColor(...C.gray);
+    doc.text(linha, ml, y);
+    y += 4.5;
+  }
+  return y + 5;
+}
+
+function desenharCabecalho(doc: jsPDF, titulo: string | null, y: number) {
+  const { ml, cw } = margens(doc);
+  const col = colunas(doc);
+  y = addPageIfNeeded(doc, y, 30, ml);
+  if (titulo) {
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...C.dark);
+    doc.text(titulo, ml, y + 3);
+    y += 6;
+  }
+  doc.setFillColor(...C.dark);
+  doc.rect(ml, y, cw, 9, "F");
+  doc.setFontSize(7.5);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...C.white);
+  doc.text("DESCRIÇÃO", col.desc + 3, y + 6);
+  doc.text("QTD", col.qty + 2, y + 6);
+  doc.text("PREÇO UNIT.", col.unit + 2, y + 6);
+  doc.text("SUBTOTAL", col.fim - 2, y + 6, { align: "right" });
+  return y + 9;
+}
+
+function tarefasDoServico(item: OrcamentoItem) {
+  return item.tipo === "servico" ? (item.tarefas ?? []) : [];
+}
+
+function desenharTarefas(doc: jsPDF, item: OrcamentoItem, y: number) {
+  const tarefas = tarefasDoServico(item);
+  if (tarefas.length === 0) return;
+  const x = colunas(doc).desc;
+  doc.setFontSize(7);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...C.primary);
+  doc.text("Tarefas incluídas:", x + 3, y);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...C.gray);
+  tarefas.forEach((t, i) => doc.text(`• ${t.descricao}`, x + 5, y + 3 + i * 4));
+}
+
+function desenharItem(doc: jsPDF, item: OrcamentoItem, y: number, sombra: boolean) {
+  const { ml, mr, cw } = margens(doc);
+  const col = colunas(doc);
+  doc.setFontSize(8);
+  const linhas = doc.splitTextToSize(item.descricao, col.descW - 6) as string[];
+  const tarefas = tarefasDoServico(item).length;
+  const altura = Math.max(9, linhas.length * 4.8 + 4) + (tarefas ? 2 + tarefas * 4 : 0);
+  y = addPageIfNeeded(doc, y, altura + 2, ml);
+  if (sombra) {
+    doc.setFillColor(...C.lightGray);
+    doc.rect(ml, y, cw, altura, "F");
+  }
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...C.dark);
+  doc.text(linhas, col.desc + 3, y + 5.5);
+  doc.text(String(item.quantidade), col.qty + 2, y + 5.5);
+  doc.text(reais(item.preco_unitario), col.unit + 2, y + 5.5);
+  doc.setFont("helvetica", "bold");
+  doc.text(reais(item.subtotal), col.fim - 2, y + 5.5, { align: "right" });
+  desenharTarefas(doc, item, y + linhas.length * 4.8 + 4);
+  doc.setDrawColor(...C.border);
+  doc.line(ml, y + altura, mr, y + altura);
+  return y + altura;
+}
+
+function desenharSecoes(doc: jsPDF, secoes: Secao<OrcamentoItem>[], y: number) {
+  for (const secao of secoes) {
+    y = desenharCabecalho(doc, secao.titulo, y);
+    secao.itens.forEach((item, i) => {
+      y = desenharItem(doc, item, y, i % 2 === 1);
+    });
+    y += 6;
+  }
+  return y;
+}
+
+function desenharTotais(doc: jsPDF, orcamento: OrcamentoPDF, secoes: Secao<OrcamentoItem>[], y: number) {
+  const { ml, mr, cw } = margens(doc);
+  const x = ml + cw * 0.45;
+  const linhas = linhasResumo(secoes, orcamento.desconto, orcamento.impostos);
+  y = addPageIfNeeded(doc, y, linhas.length * 6 + 24, ml);
+  doc.setFontSize(8.5);
+  doc.setFont("helvetica", "normal");
+  for (const linha of linhas) {
+    doc.setTextColor(...(linha.valor < 0 ? C.red : C.gray));
+    doc.text(`${linha.rotulo}:`, x, y);
+    doc.text(reais(linha.valor), mr, y, { align: "right" });
+    y += 6;
+  }
+  y += 2;
+  doc.setFillColor(...C.dark);
+  doc.roundedRect(x - 4, y - 2, mr - x + 6, 12, 2, 2, "F");
+  doc.setFontSize(11);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(200, 220, 225);
+  doc.text(secoes.length > 1 ? "INVESTIMENTO TOTAL" : "TOTAL", x, y + 6);
+  doc.setTextColor(...C.primary);
+  doc.text(reais(orcamento.total), mr - 1, y + 6, { align: "right" });
+  return y + 20;
 }
 
 export function gerarPDFOrcamento(orcamento: OrcamentoPDF) {
@@ -91,7 +229,7 @@ export function gerarPDFOrcamento(orcamento: OrcamentoPDF) {
   doc.setFontSize(17);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...C.dark);
-  doc.text(`Orcamento #${orcamento.numero}`, ml, y + 6);
+  doc.text(`Orçamento #${orcamento.numero}`, ml, y + 6);
 
   // Status badge
   const statusLabel = {
@@ -124,7 +262,7 @@ export function gerarPDFOrcamento(orcamento: OrcamentoPDF) {
   doc.text(
     `Emitido em: ${new Date(orcamento.data_criacao).toLocaleDateString("pt-BR")}` +
     (orcamento.data_vencimento
-      ? `     Valido ate: ${new Date(orcamento.data_vencimento).toLocaleDateString("pt-BR")}`
+      ? `     Válido até: ${new Date(orcamento.data_vencimento).toLocaleDateString("pt-BR")}`
       : ""),
     ml, y
   );
@@ -156,159 +294,11 @@ export function gerarPDFOrcamento(orcamento: OrcamentoPDF) {
 
   y += 28;
 
-  // ── ITEMS TABLE ──────────────────────────────────────────────────────────────
-  const colW = {
-    desc:   cw * 0.46,
-    qty:    cw * 0.11,
-    unit:   cw * 0.21,
-    total:  cw * 0.22,
-  };
-  const colX = {
-    desc:  ml,
-    qty:   ml + colW.desc,
-    unit:  ml + colW.desc + colW.qty,
-    total: ml + colW.desc + colW.qty + colW.unit,
-  };
-
-  // Table header
-  doc.setFillColor(...C.dark);
-  doc.rect(ml, y, cw, 9, "F");
-
-  doc.setFontSize(7.5);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(...C.white);
-  doc.text("DESCRICAO", colX.desc + 3, y + 6);
-  doc.text("QTD", colX.qty + 2, y + 6);
-  doc.text("PRECO UNIT.", colX.unit + 2, y + 6);
-  doc.text("SUBTOTAL", colX.total + colW.total - 2, y + 6, { align: "right" });
-
-  y += 9;
-
-  // Rows
-  let subtotalCalc = 0;
-  let shade = false;
-
-  if (orcamento.itens.length === 0) {
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(...C.gray);
-    doc.text("Nenhum item adicionado", W / 2, y + 8, { align: "center" });
-    y += 16;
-  } else {
-    for (const item of orcamento.itens) {
-      const descLines = doc.splitTextToSize(item.descricao, colW.desc - 6);
-      let rowH = Math.max(9, descLines.length * 4.8 + 4);
-
-      // Add extra height for tasks if it's a service
-      let tarefasHeight = 0;
-      if (item.tipo === "servico" && item.tarefas && item.tarefas.length > 0) {
-        tarefasHeight = 2 + item.tarefas.length * 4;
-        rowH += tarefasHeight;
-      }
-
-      y = addPageIfNeeded(doc, y, rowH + 2, ml);
-
-      if (shade) {
-        doc.setFillColor(...C.lightGray);
-        doc.rect(ml, y, cw, rowH, "F");
-      }
-      shade = !shade;
-
-      doc.setFontSize(8);
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(...C.dark);
-      doc.text(descLines, colX.desc + 3, y + 5.5);
-      doc.text(String(item.quantidade), colX.qty + 2, y + 5.5);
-      doc.text(
-        `R$ ${item.preco_unitario.toFixed(2).replace(".", ",")}`,
-        colX.unit + 2, y + 5.5
-      );
-      doc.setFont("helvetica", "bold");
-      doc.text(
-        `R$ ${item.subtotal.toFixed(2).replace(".", ",")}`,
-        colX.total + colW.total - 2, y + 5.5,
-        { align: "right" }
-      );
-      doc.setFont("helvetica", "normal");
-
-      // Render tasks if service
-      if (item.tipo === "servico" && item.tarefas && item.tarefas.length > 0) {
-        let taskY = y + descLines.length * 4.8 + 4;
-        doc.setFontSize(7);
-        doc.setTextColor(...C.primary);
-        doc.setFont("helvetica", "bold");
-        doc.text("Tarefas incluídas:", colX.desc + 3, taskY);
-
-        taskY += 3;
-        doc.setTextColor(...C.gray);
-        doc.setFont("helvetica", "normal");
-        for (const tarefa of item.tarefas) {
-          doc.text(`• ${tarefa.descricao}`, colX.desc + 5, taskY);
-          taskY += 4;
-        }
-      }
-
-      subtotalCalc += item.subtotal;
-      y += rowH;
-
-      doc.setDrawColor(...C.border);
-      doc.line(ml, y, mr, y);
-    }
-  }
-
-  y += 6;
-
-  // ── TOTALS ───────────────────────────────────────────────────────────────────
-  const totX = ml + cw * 0.55;
-  const totLabelX = totX;
-  const totValueX = mr;
-
-  doc.setFontSize(8.5);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(...C.gray);
-  doc.text("Subtotal:", totLabelX, y);
-  doc.text(
-    `R$ ${subtotalCalc.toFixed(2).replace(".", ",")}`,
-    totValueX, y, { align: "right" }
-  );
-  y += 6;
-
-  if (orcamento.desconto && orcamento.desconto > 0) {
-    doc.setTextColor(...C.red);
-    doc.text("Desconto:", totLabelX, y);
-    doc.text(
-      `- R$ ${orcamento.desconto.toFixed(2).replace(".", ",")}`,
-      totValueX, y, { align: "right" }
-    );
-    y += 6;
-  }
-
-  if (orcamento.impostos && orcamento.impostos > 0) {
-    doc.setTextColor(...C.gray);
-    doc.text("Impostos:", totLabelX, y);
-    doc.text(
-      `+ R$ ${orcamento.impostos.toFixed(2).replace(".", ",")}`,
-      totValueX, y, { align: "right" }
-    );
-    y += 6;
-  }
-
-  // Total highlight bar
-  y += 2;
-  doc.setFillColor(...C.dark);
-  doc.roundedRect(totX - 4, y - 2, mr - totX + 6, 12, 2, 2, "F");
-
-  doc.setFontSize(11);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(200, 220, 225);
-  doc.text("TOTAL", totLabelX, y + 7);
-  doc.setTextColor(...C.primary);
-  doc.text(
-    `R$ ${orcamento.total.toFixed(2).replace(".", ",")}`,
-    totValueX - 1, y + 7, { align: "right" }
-  );
-
-  y += 20;
+  // ── DESCRIÇÃO, ITENS E TOTAIS ────────────────────────────────────────────────
+  y = desenharDescricao(doc, orcamento.descricao, y);
+  const secoes = secoesDeItens(orcamento.itens);
+  y = desenharSecoes(doc, secoes, y);
+  y = desenharTotais(doc, orcamento, secoes, y);
 
   // ── OBSERVAÇÕES ──────────────────────────────────────────────────────────────
   if (orcamento.observacoes && orcamento.observacoes.trim()) {
