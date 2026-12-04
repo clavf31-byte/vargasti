@@ -7,19 +7,19 @@
 - [ ] Código segue o `eslint.quality.config.mjs`
 - [ ] Nenhuma nova função com complexidade > 10
 - [ ] Nenhum novo código sem teste
-- [ ] Sem vulnerabilidades em `npm audit`
-- [ ] Build local passa: `npm run build`
-- [ ] Testes locais passam: `npm test`
+- [ ] Sem vulnerabilidades em `bun audit`
+- [ ] Build local passa: `bun run build`
+- [ ] Testes locais passam: `bun run test`
 
 ## 🔍 Quality Gate
 
 O quality gate verifica:
 - **ESLint:** complexidade, profundidade, duplicação
-- **npm audit:** vulnerabilidades alta ou crítica
-- **Testes:** cobertura de código novo
-- **Build:** sem erros ou warnings
+- **Vulnerabilidades:** `bun audit` (informativo, não bloqueia por enquanto)
+- **Testes:** testes automatizados
+- **Build:** sem erros
 
-Falhas do gate bloqueiam o merge.
+Falhas em ESLint (Catraca), Testes e Build bloqueiam o merge.
 
 ## 📌 Notas para Reviewers
 

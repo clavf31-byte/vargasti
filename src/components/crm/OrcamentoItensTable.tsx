@@ -12,6 +12,9 @@ interface OrcamentoItem {
   servico_id?: string;
   peca_id?: string;
   tarefas?: string[];
+  linha_original?: string;
+  avisos?: string[];
+  sem_preco?: boolean;
 }
 
 interface OrcamentoItensTableProps {
@@ -19,6 +22,31 @@ interface OrcamentoItensTableProps {
   onAddItem: () => void;
   onUpdateItem: (index: number, item: OrcamentoItem) => void;
   onRemoveItem: (index: number) => void;
+}
+
+const faltaPreco = (item: OrcamentoItem) => !!item.sem_preco && !item.preco_unitario;
+
+function AvisosImportacao({ item }: { item: OrcamentoItem }) {
+  const avisos = (item.avisos ?? []).filter((a) => faltaPreco(item) || !a.startsWith("Sem preço"));
+  if (avisos.length === 0) return null;
+  return (
+    <div className="ml-7 rounded border border-warning/40 bg-warning/10 px-2 py-1 text-[11px]">
+      {avisos.map((a) => <p key={a} className="text-warning">{a}</p>)}
+      <p className="text-muted-foreground">Original: {item.linha_original}</p>
+    </div>
+  );
+}
+
+function SubtotaisPorTipo({ itens }: { itens: OrcamentoItem[] }) {
+  const soma = (servico: boolean) =>
+    itens.filter((i) => (i.tipo === "servico") === servico).reduce((s, i) => s + i.subtotal, 0);
+  if (!itens.some((i) => i.tipo === "servico") || itens.every((i) => i.tipo === "servico")) return null;
+  return (
+    <div className="flex justify-end gap-6 px-3 text-xs text-muted-foreground">
+      <span>Equipamentos: <strong className="text-foreground">R$ {soma(false).toFixed(2)}</strong></span>
+      <span>Serviços: <strong className="text-foreground">R$ {soma(true).toFixed(2)}</strong></span>
+    </div>
+  );
 }
 
 export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveItem }: OrcamentoItensTableProps) {
@@ -60,11 +88,19 @@ export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveIt
                     <td className="px-3 py-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          {item.tipo === 'servico' ? (
-                            <Wrench className="size-3.5 text-cyan-400 shrink-0" />
-                          ) : (
-                            <Package className="size-3.5 text-amber-400 shrink-0" />
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => onUpdateItem(idx, { ...item, tipo: item.tipo === 'servico' ? 'peca' : 'servico' })}
+                            title={item.tipo === 'servico' ? "Serviço (clique para mudar para equipamento)" : "Equipamento (clique para mudar para serviço)"}
+                            aria-label="Alternar entre equipamento e serviço"
+                            className="shrink-0 p-1 rounded hover:bg-surface-2"
+                          >
+                            {item.tipo === 'servico' ? (
+                              <Wrench className="size-3.5 text-cyan-400" />
+                            ) : (
+                              <Package className="size-3.5 text-amber-400" />
+                            )}
+                          </button>
                           <input
                             type="text"
                             value={item.descricao}
@@ -73,6 +109,7 @@ export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveIt
                             className="input-base flex-1 text-xs font-medium"
                           />
                         </div>
+                        <AvisosImportacao item={item} />
                         {item.peca_id && (
                           <div className="text-[10px] text-muted-foreground/60 ml-5">
                             SKU: {item.peca_id.slice(0, 8)}
@@ -96,14 +133,14 @@ export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveIt
                     <td className="px-3 py-3">
                       <input
                         type="number"
-                        value={item.preco_unitario}
+                        value={faltaPreco(item) ? "" : item.preco_unitario}
                         onChange={(e) => {
                           const price = parseFloat(e.target.value) || 0;
                           onUpdateItem(idx, { ...item, preco_unitario: price, subtotal: item.quantidade * price });
                         }}
                         placeholder="0.00"
                         step="0.01"
-                        className="input-base w-full text-xs text-right"
+                        className={`input-base w-full text-xs text-right ${faltaPreco(item) ? "border-warning" : ""}`}
                       />
                     </td>
                     <td className="px-3 py-3 text-right font-semibold text-success text-xs">
@@ -152,6 +189,8 @@ export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveIt
               </tbody>
             </table>
           </div>
+
+          <SubtotaisPorTipo itens={itens} />
 
           {/* TOTALS SECTION */}
           <div className="grid grid-cols-2 gap-3 px-3 py-3 bg-surface/50 rounded-lg border border-border/50">

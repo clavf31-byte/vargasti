@@ -3,9 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { OrcamentoItensTable } from "./OrcamentoItensTable";
 import { OrcamentoItemForm } from "./OrcamentoItemForm";
 import { ModeloSelectorModal } from "./ModeloSelectorModal";
+import { OrcamentoImportarTexto, type Importacao } from "./OrcamentoImportarTexto";
 import { useOrcamentoItens } from "@/hooks/useOrcamentoItens";
 import { gerarNumeroOrcamento, previewNumeroOrcamento, buscarRascunhoVazio } from "@/hooks/useOrcamentoNumero";
 import { X, Copy } from "lucide-react";
+import { preencherVazios, temItemSemPreco } from "@/lib/crm/importarTexto";
 
 interface OrcamentoFormInlineProps {
   userId: string;
@@ -16,6 +18,10 @@ interface OrcamentoFormInlineProps {
   atendimento_id?: string;
   cliente_id_pre?: string;
   orcamentoId?: string;
+}
+
+function ErroEnvio({ mensagem }: { mensagem: string | null }) {
+  return mensagem ? <p className="text-sm text-destructive">{mensagem}</p> : null;
 }
 
 export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClose, atendimento_id, cliente_id_pre, orcamentoId }: OrcamentoFormInlineProps) {
@@ -132,6 +138,11 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
     setShowModeloSelector(false);
   };
 
+  const handleImportar = (resultado: Importacao) => {
+    addItens(resultado.itens);
+    setFormData((f) => preencherVazios(f, resultado));
+  };
+
   const subtotal = total;
   const totalComDescontoEImpostos = Math.max(0, subtotal - formData.desconto + formData.impostos);
 
@@ -215,6 +226,15 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
     }
   }
 
+  function handleEnviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (temItemSemPreco(itens)) {
+      setError("Há item importado sem preço. Preencha o valor destacado ou remova o item.");
+      return;
+    }
+    handleSubmit(e);
+  }
+
   return (
     <div className="card-graphite p-6">
       <div className="flex items-center justify-between mb-5 pb-4 border-b border-border">
@@ -230,7 +250,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleEnviar} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Número</label>
@@ -332,7 +352,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
           </p>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setShowModeloSelector(true)}
@@ -340,6 +360,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
           >
             <Copy className="size-3.5" /> Usar Modelo
           </button>
+          <OrcamentoImportarTexto onImportar={handleImportar} />
         </div>
 
         <OrcamentoItensTable
@@ -408,6 +429,8 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
             <div className="text-xl font-bold text-select">R$ {totalComDescontoEImpostos.toFixed(2)}</div>
           </div>
         </div>
+
+        <ErroEnvio mensagem={error} />
 
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={onClose} className="flex-1 py-2.5 border border-border rounded-lg text-sm text-foreground hover:bg-surface-2 transition-colors">
