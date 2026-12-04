@@ -348,7 +348,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
             placeholder="Ex: Seu notebook vai funcionar novamente. Vamos reparar o carregador danificado e fazer testes."
           />
           <p className="text-xs text-muted-foreground mt-1.5">
-            💡 Se deixar vazio, será gerado automaticamente a partir dos itens
+            💡 Opcional: o quadro em destaque só aparece para o cliente se este campo for preenchido
           </p>
         </div>
 
