@@ -44,7 +44,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
   const [error, setError] = useState<string | null>(null);
   const [showItemForm, setShowItemForm] = useState(false);
   const [showModeloSelector, setShowModeloSelector] = useState(false);
-  const { itens, total, addItens, updateItem, removeItem, saveItens } = useOrcamentoItens(orcamentoId);
+  const { itens, total, addItens, updateItem, removeItem, moveItem, saveItens } = useOrcamentoItens(orcamentoId);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -368,6 +368,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
           onAddItem={() => setShowItemForm(true)}
           onUpdateItem={updateItem}
           onRemoveItem={removeItem}
+          onMoveItem={moveItem}
         />
 
         {showItemForm && (

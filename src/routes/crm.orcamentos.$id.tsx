@@ -219,7 +219,8 @@ function OrcamentoDetalhePage() {
       const { data: itens } = await supabase
         .from("orcamento_itens")
         .select("*")
-        .eq("orcamento_id", orcamento.id);
+        .eq("orcamento_id", orcamento.id)
+        .order("ordem", { ascending: true });
 
       const endereco = [cliente.endereco, cliente.cidade, cliente.estado]
         .filter(Boolean)

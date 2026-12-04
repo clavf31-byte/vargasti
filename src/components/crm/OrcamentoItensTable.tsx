@@ -1,5 +1,6 @@
 import { Trash2, Plus, Wrench, Package } from "lucide-react";
 import { OrcamentoItemTarefas } from "./OrcamentoItemTarefas";
+import { MoverItemBotoes } from "./MoverItemBotoes";
 
 interface OrcamentoItem {
   id?: string;
@@ -22,6 +23,8 @@ interface OrcamentoItensTableProps {
   onAddItem: () => void;
   onUpdateItem: (index: number, item: OrcamentoItem) => void;
   onRemoveItem: (index: number) => void;
+  /** Sem esta função (telas só de leitura), as setas não aparecem. */
+  onMoveItem?: (index: number, passo: -1 | 1) => void;
 }
 
 const faltaPreco = (item: OrcamentoItem) => !!item.sem_preco && !item.preco_unitario;
@@ -49,7 +52,7 @@ function SubtotaisPorTipo({ itens }: { itens: OrcamentoItem[] }) {
   );
 }
 
-export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveItem }: OrcamentoItensTableProps) {
+export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveItem, onMoveItem }: OrcamentoItensTableProps) {
   const total = itens.reduce((sum, item) => sum + item.subtotal, 0);
 
   return (
@@ -88,6 +91,7 @@ export function OrcamentoItensTable({ itens, onAddItem, onUpdateItem, onRemoveIt
                     <td className="px-3 py-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
+                          {onMoveItem && <MoverItemBotoes indice={idx} quantidade={itens.length} onMover={onMoveItem} />}
                           <button
                             type="button"
                             onClick={() => onUpdateItem(idx, { ...item, tipo: item.tipo === 'servico' ? 'peca' : 'servico' })}
