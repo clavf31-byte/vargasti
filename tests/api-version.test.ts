@@ -7,8 +7,10 @@
  *
  * Runs against both the dev (preview) and production deployments.
  *
+ * Depends on the live deployments, so it only runs when asked for.
+ *
  * Usage:
- *   bun test tests/api-version.test.ts
+ *   TESTAR_PUBLICADO=1 bun test tests/api-version.test.ts
  *
  * Override URLs via env:
  *   DEV_URL=https://...lovable.app PROD_URL=https://vargasti.lovable.app bun test
@@ -62,7 +64,7 @@ function assertShape(p: VersionPayload, label: string) {
   expect(p.timestamp, `${label} timestamp`).toMatch(ISO_RE);
 }
 
-describe.each([
+describe.skipIf(!process.env.TESTAR_PUBLICADO).each([
   ["dev", DEV_URL],
   ["prod", PROD_URL],
 ])("/api/version on %s (%s)", (label, baseUrl) => {
