@@ -67,6 +67,15 @@ describe("montarImportacao", () => {
     expect(r.naoImportadas).toEqual(["01 Maleta R$190"]);
   });
 
+  test("zero à esquerda não conta como número novo", () => {
+    const linha = "04 Caixa 2 Ativa Kit R3200";
+    const [r] = importar(
+      [item({ linha_original: linha, descricao: "Kit com 4 caixas, 2 ativas", kit: true })],
+      linha,
+    ).itens;
+    expect(r.avisos.join()).not.toContain("número");
+  });
+
   test("equipamentos vêm antes dos serviços", () => {
     const r = importar(
       [item({ linha_original: "Instalação", tipo: "servico" }), item({ linha_original: "Cabo" })],

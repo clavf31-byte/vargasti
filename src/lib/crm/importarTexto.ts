@@ -36,8 +36,10 @@ export function valoresNaLinha(linha: string): number[] {
 }
 
 function temNumeroNovo(descricao: string, linha: string): boolean {
-  const originais = new Set(linha.match(/\d+/g) ?? []);
-  return (descricao.match(/\d+/g) ?? []).some((n) => !originais.has(n));
+  // Compara pelo valor: "04" na anotação é o mesmo número que "4" na descrição.
+  const numeros = (s: string) => (s.match(/\d+/g) ?? []).map(Number);
+  const originais = new Set(numeros(linha));
+  return numeros(descricao).some((n) => !originais.has(n));
 }
 
 // A IA só interpreta; o preço só vale se estiver escrito na linha colada.
