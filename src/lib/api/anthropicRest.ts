@@ -11,13 +11,18 @@ export type AnthropicResponse = {
   content: AnthropicContentBlock[];
 };
 
-export async function createAnthropicMessage(apiKey: string, body: Record<string, unknown>): Promise<AnthropicResponse> {
+export async function createAnthropicMessage(
+  apiKey: string,
+  body: Record<string, unknown>,
+  betas: string[] = [],
+): Promise<AnthropicResponse> {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
+      ...(betas.length ? { "anthropic-beta": betas.join(",") } : {}),
     },
     body: JSON.stringify(body),
   });
