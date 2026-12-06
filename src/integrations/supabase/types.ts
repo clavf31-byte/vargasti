@@ -2239,6 +2239,10 @@ export type Database = {
           token: string
         }[]
       }
+      get_acompanhamento_by_orcamento_id: {
+        Args: { _id: string }
+        Returns: Json
+      }
       get_orcamento_by_approval_token: {
         Args: { _token: string }
         Returns: {
@@ -2306,6 +2310,10 @@ export type Database = {
           priorities: Json
           whitelist: Json
         }[]
+      }
+      salvar_avaliacao_by_orcamento_id: {
+        Args: { _comentario: string; _id: string; _rating: number }
+        Returns: boolean
       }
       reject_orcamento_by_token: {
         Args: { _motivo: string; _token: string }
