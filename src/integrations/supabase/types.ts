@@ -1209,6 +1209,7 @@ export type Database = {
           id: string
           orcamento_id: string
           status: string
+          tipo: string
           updated_at: string | null
           visualizado_em: string | null
         }
@@ -1222,6 +1223,7 @@ export type Database = {
           id?: string
           orcamento_id: string
           status?: string
+          tipo?: string
           updated_at?: string | null
           visualizado_em?: string | null
         }
@@ -1234,6 +1236,7 @@ export type Database = {
           id?: string
           orcamento_id?: string
           status?: string
+          tipo?: string
           updated_at?: string | null
           visualizado_em?: string | null
         }

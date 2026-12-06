@@ -31,13 +31,15 @@ export function useOrcamentoCompartilhamento() {
   async function rastrearCompartilhamento(
     orcamentoId: string,
     clienteId: string,
-    canal: "whatsapp" | "email" | "sms" | "qrcode"
+    canal: "whatsapp" | "email" | "sms" | "qrcode",
+    tipo: "aprovacao" | "avaliacao" = "aprovacao"
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const { error } = await supabase.from("orcamento_compartilhamento").insert({
         orcamento_id: orcamentoId,
         cliente_id: clienteId,
         canal,
+        tipo,
         status: "enviado",
         enviado_em: new Date().toISOString(),
       });
