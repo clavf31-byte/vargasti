@@ -17,6 +17,12 @@ export async function obterAvaliacao(orcamento_id: string) {
   }
 }
 
+/** Todas as avaliações do dono (RLS), indexadas pelo id do orçamento. */
+export async function listarAvaliacoesPorOrcamento() {
+  const { data } = await supabase.from("avaliacoes").select("*");
+  return Object.fromEntries((data ?? []).map((a) => [a.orcamento_id, a]));
+}
+
 export interface AcompanhamentoPublico {
   id: string;
   numero_formatado: string;

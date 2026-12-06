@@ -9,7 +9,7 @@ interface Avaliacao {
   orcamento_id: string;
   rating: number;
   comentario?: string | null;
-  created_at: string;
+  created_at: string | null;
   publicar_na_home?: boolean;
   nome_publico?: string | null;
 }
@@ -21,7 +21,8 @@ interface Props {
   onAtualizada: (nova: Avaliacao) => void;
 }
 
-function quando(iso: string) {
+function quando(iso: string | null) {
+  if (!iso) return "Avaliado pelo cliente";
   const d = new Date(iso);
   const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   return `Avaliado em ${d.toLocaleDateString("pt-BR")} às ${hora}`;
