@@ -15,7 +15,10 @@ import { obterAvaliacao } from "@/hooks/useAvaliacao";
 import { baixarPDFOrcamento } from "@/lib/pdf-generator";
 import { ArrowLeft, ChevronDown, ChevronUp, FileSpreadsheet, Wrench, CreditCard, CheckCircle2, Download, Share2, Check, X, Mail, Copy, Edit2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Janela } from "@/components/ui/janela";
 import { proximaOrdem } from "@/lib/crm/ordenarItens";
+
+const modeloPreenchido = (f: { nome: string; descricao: string }) => !!(f.nome.trim() || f.descricao.trim());
 
 export const Route = createFileRoute("/crm/orcamentos/unificado/$id")({
   head: () => ({ meta: [{ title: `Orçamento Unificado · CRM ${client.name}` }] }),
@@ -664,77 +667,60 @@ function OrcamentoUnificadoPage() {
       )}
 
       {showSalvarComoModelo && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-          onClick={() => setShowSalvarComoModelo(false)}
-        >
-          <div
-            className="card-graphite p-6 w-full max-w-500px"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4 pb-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">
-                Salvar como Modelo
-              </h2>
+        <Janela
+          titulo="Salvar como Modelo"
+          subtitulo={`Os ${itens.length} itens deste orçamento serão salvos no modelo.`}
+          tamanho="media"
+          onFechar={() => setShowSalvarComoModelo(false)}
+          alterado={modeloPreenchido(modeloForm)}
+          rodape={
+            <>
               <button
+                type="button"
                 onClick={() => setShowSalvarComoModelo(false)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-surface-2 transition-colors"
               >
-                ✕
+                Cancelar
               </button>
+              <button
+                type="submit"
+                form="form-salvar-modelo"
+                disabled={salvandoModelo}
+                className="px-4 py-2 text-sm rounded-lg bg-purple-600 text-white font-semibold hover:bg-purple-700 disabled:opacity-50 transition-colors"
+              >
+                {salvandoModelo ? "Salvando..." : "Salvar Modelo"}
+              </button>
+            </>
+          }
+        >
+          <form
+            id="form-salvar-modelo"
+            onSubmit={(e) => { e.preventDefault(); handleSalvarComoModelo(); }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Nome do Modelo *</label>
+              <input
+                type="text"
+                value={modeloForm.nome}
+                onChange={(e) => setModeloForm({ ...modeloForm, nome: e.target.value })}
+                placeholder="Ex: Formatação Padrão"
+                className="input-base w-full"
+                required
+              />
             </div>
-
-            <form onSubmit={(e) => { e.preventDefault(); handleSalvarComoModelo(); }} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
-                  Nome do Modelo *
-                </label>
-                <input
-                  type="text"
-                  value={modeloForm.nome}
-                  onChange={(e) => setModeloForm({ ...modeloForm, nome: e.target.value })}
-                  placeholder="Ex: Formatação Padrão"
-                  className="input-base w-full"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
-                  Descrição
-                </label>
-                <textarea
-                  value={modeloForm.descricao}
-                  onChange={(e) => setModeloForm({ ...modeloForm, descricao: e.target.value })}
-                  placeholder="Ex: Formatação completa com backup..."
-                  rows={2}
-                  className="input-base w-full resize-y"
-                />
-              </div>
-
-              <p className="text-xs text-muted-foreground">
-                Os {itens.length} itens deste orçamento serão salvos no modelo.
-              </p>
-
-              <div className="flex gap-2 pt-4 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setShowSalvarComoModelo(false)}
-                  className="flex-1 px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-surface-2 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={salvandoModelo}
-                  className="flex-1 px-4 py-2 text-sm rounded-lg bg-purple-600 text-white font-semibold hover:bg-purple-700 disabled:opacity-50 transition-colors"
-                >
-                  {salvandoModelo ? "Salvando..." : "Salvar Modelo"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Descrição</label>
+              <textarea
+                value={modeloForm.descricao}
+                onChange={(e) => setModeloForm({ ...modeloForm, descricao: e.target.value })}
+                placeholder="Ex: Formatação completa com backup..."
+                rows={2}
+                className="input-base w-full resize-y"
+              />
+            </div>
+          </form>
+        </Janela>
       )}
 
       {/* MODAL DE EDIÇÃO */}
@@ -755,39 +741,35 @@ function OrcamentoUnificadoPage() {
 
       {/* Modal de Avaliação */}
       {showAvaliacaoModal && avaliacao && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background rounded-lg p-6 max-w-md w-full mx-4 shadow-lg">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-bold">Avaliação do Cliente</h2>
-              <button onClick={() => setShowAvaliacaoModal(false)} className="text-muted-foreground hover:text-foreground">✕</button>
-            </div>
-
-            <div className="bg-select/10 border border-select/30 rounded-lg p-4 mb-4 text-center">
-              <div className="text-3xl mb-2">{Array(avaliacao.rating).fill("⭐").join("")}</div>
-              <div className="font-semibold text-select">{avaliacao.rating} de 5 - {["Péssimo", "Ruim", "Regular", "Bom", "Excelente"][avaliacao.rating - 1]}</div>
-            </div>
-
-            {avaliacao.comentario && (
-              <div className="mb-4">
-                <label className="text-xs font-semibold text-muted-foreground block mb-2">Comentário</label>
-                <div className="bg-surface-2 border border-border rounded-lg p-3 text-sm text-foreground">
-                  {avaliacao.comentario}
-                </div>
-              </div>
-            )}
-
-            <div className="text-xs text-muted-foreground mb-4">
-              Avaliado em {new Date(avaliacao.created_at).toLocaleDateString("pt-BR")} às {new Date(avaliacao.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-            </div>
-
+        <Janela
+          titulo="Avaliação do Cliente"
+          subtitulo={`Avaliado em ${new Date(avaliacao.created_at).toLocaleDateString("pt-BR")} às ${new Date(avaliacao.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
+          tamanho="pequena"
+          onFechar={() => setShowAvaliacaoModal(false)}
+          rodape={
             <button
               onClick={() => setShowAvaliacaoModal(false)}
-              className="w-full px-4 py-2 bg-brand text-brand-foreground font-semibold rounded-lg hover:bg-brand/90 transition"
+              className="px-4 py-2 bg-brand text-brand-foreground font-semibold rounded-lg hover:bg-brand/90 transition text-sm"
             >
               Fechar
             </button>
+          }
+        >
+          <div className="bg-select/10 border border-select/30 rounded-lg p-4 text-center">
+            <div className="text-3xl mb-2">{"⭐".repeat(avaliacao.rating)}</div>
+            <div className="font-semibold text-select">
+              {avaliacao.rating} de 5 - {["Péssimo", "Ruim", "Regular", "Bom", "Excelente"][avaliacao.rating - 1]}
+            </div>
           </div>
-        </div>
+          {avaliacao.comentario && (
+            <div className="mt-4">
+              <label className="text-xs font-semibold text-muted-foreground block mb-2">Comentário</label>
+              <div className="bg-surface-2 border border-border rounded-lg p-3 text-sm text-foreground">
+                {avaliacao.comentario}
+              </div>
+            </div>
+          )}
+        </Janela>
       )}
     </AppShell>
   );

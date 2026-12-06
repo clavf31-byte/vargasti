@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader, StatCard, EmptyState, LoadingState, StatusBadge } from "@/components/shared";
 import { Search, Trash2, Banknote, CheckCircle2, X, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Janela } from "@/components/ui/janela";
 import { createEvento } from "@/lib/api/agenda.functions";
 
 export const Route = createFileRoute("/crm/pagamentos")({
@@ -27,6 +28,20 @@ type Pagamento = {
   cliente_nome?: string | null;
 };
 
+function ResumoPagamento({ pag, rotuloValor }: { pag: Pagamento; rotuloValor: string }) {
+  return (
+    <div className="bg-surface rounded-lg p-3 space-y-1">
+      <p className="text-[11px] text-muted-foreground">Referência</p>
+      <p className="text-sm font-semibold text-foreground">{pag.referencia || "—"}</p>
+      <p className="text-[11px] text-muted-foreground mt-1">{rotuloValor}</p>
+      <p className="text-xl font-bold text-select">R$ {pag.valor.toFixed(2)}</p>
+    </div>
+  );
+}
+
+const botaoCancelar =
+  "px-4 py-2 rounded-lg border border-border text-foreground text-sm hover:bg-surface-2 transition-colors";
+
 function ModalAgendarPagamento({ pag, onClose, onConfirm }: {
   pag: Pagamento;
   onClose: () => void;
@@ -40,22 +55,25 @@ function ModalAgendarPagamento({ pag, onClose, onConfirm }: {
   const [saving, setSaving] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="card-graphite w-full max-w-sm p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-foreground">Agendar Pagamento</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-            <X className="size-4" />
+    <Janela
+      titulo="Agendar Pagamento"
+      tamanho="pequena"
+      onFechar={onClose}
+      rodape={
+        <>
+          <button onClick={onClose} className={botaoCancelar}>Cancelar</button>
+          <button
+            disabled={saving}
+            onClick={async () => { setSaving(true); await onConfirm(dataAgendamento); }}
+            className="px-4 py-2 rounded-lg bg-select text-select-foreground text-sm font-bold hover:bg-select/90 disabled:opacity-50 transition-colors"
+          >
+            {saving ? "Agendando..." : "Agendar"}
           </button>
-        </div>
-
-        <div className="bg-surface rounded-lg p-3 space-y-1">
-          <p className="text-[11px] text-muted-foreground">Referência</p>
-          <p className="text-sm font-semibold text-foreground">{pag.referencia || "—"}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">Valor</p>
-          <p className="text-xl font-bold text-select">R$ {pag.valor.toFixed(2)}</p>
-        </div>
-
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <ResumoPagamento pag={pag} rotuloValor="Valor" />
         <div>
           <label className="block text-xs font-semibold text-muted-foreground mb-1.5">📅 Data do Agendamento</label>
           <input
@@ -66,21 +84,8 @@ function ModalAgendarPagamento({ pag, onClose, onConfirm }: {
           />
           <p className="text-[11px] text-muted-foreground mt-1">Será adicionado à sua Agenda nessa data</p>
         </div>
-
-        <div className="flex gap-2 pt-1">
-          <button onClick={onClose} className="flex-1 py-2.5 rounded-lg border border-border text-foreground text-sm hover:bg-surface-2 transition-colors">
-            Cancelar
-          </button>
-          <button
-            disabled={saving}
-            onClick={async () => { setSaving(true); await onConfirm(dataAgendamento); }}
-            className="flex-1 py-2.5 rounded-lg bg-select text-select-foreground text-sm font-bold hover:bg-select/90 disabled:opacity-50 transition-colors"
-          >
-            {saving ? "Agendando..." : "Agendar"}
-          </button>
-        </div>
       </div>
-    </div>
+    </Janela>
   );
 }
 
@@ -98,22 +103,25 @@ function ModalPagamento({ pag, onClose, onConfirm }: {
   useEffect(() => { inputRef.current?.focus(); inputRef.current?.select(); }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="card-graphite w-full max-w-sm p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-foreground">Registrar Pagamento</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-            <X className="size-4" />
+    <Janela
+      titulo="Registrar Pagamento"
+      tamanho="pequena"
+      onFechar={onClose}
+      rodape={
+        <>
+          <button onClick={onClose} className={botaoCancelar}>Cancelar</button>
+          <button
+            disabled={saving || parsed <= 0}
+            onClick={async () => { setSaving(true); await onConfirm(parsed); }}
+            className="px-4 py-2 rounded-lg bg-brand text-brand-foreground text-sm font-bold hover:bg-brand/90 disabled:opacity-50 transition-colors"
+          >
+            {saving ? "Salvando..." : "Confirmar"}
           </button>
-        </div>
-
-        <div className="bg-surface rounded-lg p-3 space-y-1">
-          <p className="text-[11px] text-muted-foreground">Referência</p>
-          <p className="text-sm font-semibold text-foreground">{pag.referencia || "—"}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">Valor total</p>
-          <p className="text-xl font-bold text-select">R$ {pag.valor.toFixed(2)}</p>
-        </div>
-
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <ResumoPagamento pag={pag} rotuloValor="Valor total" />
         <div>
           <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Valor pago</label>
           <input
@@ -127,7 +135,6 @@ function ModalPagamento({ pag, onClose, onConfirm }: {
             className="input-base w-full text-lg font-bold"
           />
         </div>
-
         {saldo > 0.009 && (
           <div className="rounded-lg p-3 bg-warning/10 border border-warning/30">
             <p className="text-xs font-semibold text-warning">Saldo restante a quitar</p>
@@ -135,21 +142,8 @@ function ModalPagamento({ pag, onClose, onConfirm }: {
             <p className="text-[11px] text-muted-foreground mt-0.5">Um novo registro pendente será criado pelo saldo.</p>
           </div>
         )}
-
-        <div className="flex gap-2 pt-1">
-          <button onClick={onClose} className="flex-1 py-2.5 rounded-lg border border-border text-foreground text-sm hover:bg-surface-2 transition-colors">
-            Cancelar
-          </button>
-          <button
-            disabled={saving || parsed <= 0}
-            onClick={async () => { setSaving(true); await onConfirm(parsed); }}
-            className="flex-1 py-2.5 rounded-lg bg-brand text-brand-foreground text-sm font-bold hover:bg-brand/90 disabled:opacity-50 transition-colors"
-          >
-            {saving ? "Salvando..." : "Confirmar"}
-          </button>
-        </div>
       </div>
-    </div>
+    </Janela>
   );
 }
 
