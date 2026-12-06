@@ -5,6 +5,7 @@ import { obterAcompanhamentoPublico, salvarAvaliacaoPublica, type Acompanhamento
 import vargasLogo from "@/assets/vargasti-icon.png";
 import { CheckCircle2, Clock, AlertCircle } from "lucide-react";
 import { AvaliacaoServico } from "@/components/AvaliacaoServico";
+import { RelatorioPublico } from "@/components/RelatorioPublico";
 
 export const Route = createFileRoute("/orcamento/acompanhamento/$id")({
   head: () => ({
@@ -38,6 +39,7 @@ function AcompanhamentoPage() {
   } | null>(null);
   const [os, setOs] = useState<AcompanhamentoPublico["os"]>(null);
   const [avaliacao, setAvaliacao] = useState<AcompanhamentoPublico["avaliacao"]>(null);
+  const [relatorio, setRelatorio] = useState<AcompanhamentoPublico["relatorio"]>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [rating, setRating] = useState(0);
@@ -65,6 +67,7 @@ function AcompanhamentoPage() {
         clientes: { nome: dados.cliente_nome },
       });
       setOs(dados.os);
+      setRelatorio(dados.relatorio);
       if (dados.avaliacao) {
         setAvaliacao(dados.avaliacao);
         setRating(dados.avaliacao.rating);
@@ -246,6 +249,8 @@ function AcompanhamentoPage() {
             )}
           </div>
         )}
+
+        <RelatorioPublico relatorio={relatorio} />
 
         {/* SEÇÃO DE AVALIAÇÃO */}
         {os && statusOs === "concluida" && (
