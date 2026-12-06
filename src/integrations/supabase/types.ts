@@ -321,7 +321,9 @@ export type Database = {
           comentario: string | null
           created_at: string | null
           id: string
+          nome_publico: string | null
           orcamento_id: string
+          publicar_na_home: boolean
           rating: number
           updated_at: string | null
           user_id: string
@@ -332,7 +334,9 @@ export type Database = {
           comentario?: string | null
           created_at?: string | null
           id?: string
+          nome_publico?: string | null
           orcamento_id: string
+          publicar_na_home?: boolean
           rating: number
           updated_at?: string | null
           user_id: string
@@ -342,7 +346,9 @@ export type Database = {
           comentario?: string | null
           created_at?: string | null
           id?: string
+          nome_publico?: string | null
           orcamento_id?: string
+          publicar_na_home?: boolean
           rating?: number
           updated_at?: string | null
           user_id?: string
@@ -2313,6 +2319,10 @@ export type Database = {
           priorities: Json
           whitelist: Json
         }[]
+      }
+      listar_avaliacoes_home: {
+        Args: never
+        Returns: Json
       }
       salvar_avaliacao_by_orcamento_id: {
         Args: { _comentario: string; _id: string; _rating: number }

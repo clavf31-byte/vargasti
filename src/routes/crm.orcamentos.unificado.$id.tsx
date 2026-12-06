@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppShell } from "@/components/AppShell";
 import { OrcamentoItensTable } from "@/components/crm/OrcamentoItensTable";
 import { OrcamentoItemForm } from "@/components/crm/OrcamentoItemForm";
+import { AvaliacaoClienteJanela } from "@/components/crm/AvaliacaoClienteJanela";
 import { OrcamentoFormInline } from "@/components/crm/OrcamentoFormInline";
 import { OrcamentoCompartilhamento } from "@/components/crm/OrcamentoCompartilhamento";
 import { gerarLinkAprovacao } from "@/hooks/useOrcamentoApproval";
@@ -740,35 +741,12 @@ function OrcamentoUnificadoPage() {
 
       {/* Modal de Avaliação */}
       {showAvaliacaoModal && avaliacao && (
-        <Janela
-          titulo="Avaliação do Cliente"
-          subtitulo={`Avaliado em ${new Date(avaliacao.created_at).toLocaleDateString("pt-BR")} às ${new Date(avaliacao.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
-          tamanho="pequena"
+        <AvaliacaoClienteJanela
+          avaliacao={avaliacao}
+          nomeCliente={cliente?.nome}
           onFechar={() => setShowAvaliacaoModal(false)}
-          rodape={
-            <button
-              onClick={() => setShowAvaliacaoModal(false)}
-              className="px-4 py-2 bg-brand text-brand-foreground font-semibold rounded-lg hover:bg-brand/90 transition text-sm"
-            >
-              Fechar
-            </button>
-          }
-        >
-          <div className="bg-select/10 border border-select/30 rounded-lg p-4 text-center">
-            <div className="text-3xl mb-2">{"⭐".repeat(avaliacao.rating)}</div>
-            <div className="font-semibold text-select">
-              {avaliacao.rating} de 5 - {["Péssimo", "Ruim", "Regular", "Bom", "Excelente"][avaliacao.rating - 1]}
-            </div>
-          </div>
-          {avaliacao.comentario && (
-            <div className="mt-4">
-              <label className="text-xs font-semibold text-muted-foreground block mb-2">Comentário</label>
-              <div className="bg-surface-2 border border-border rounded-lg p-3 text-sm text-foreground">
-                {avaliacao.comentario}
-              </div>
-            </div>
-          )}
-        </Janela>
+          onAtualizada={setAvaliacao}
+        />
       )}
     </AppShell>
   );
