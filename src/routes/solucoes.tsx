@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pageHead } from "@/lib/seo";
-import { LandingPage } from "@/components/LandingPage";
+import { SuporteTiPagina } from "@/components/site/SuporteTiPagina";
 
-const SERVICES = ["Suporte técnico em TI", "Gestão de ativos de TI", "Central de serviços (helpdesk)", "Orçamentos e ordens de serviço", "Agenda integrada", "Segurança de rede"];
+const SERVICES = ["Suporte técnico em TI", "Gestão de ativos de TI", "Central de serviços (helpdesk)", "Orçamentos e ordens de serviço", "Agenda integrada", "Segurança de rede", "Conserto de notebooks e computadores", "Criação de sites e aplicativos"];
 
 export const Route = createFileRoute("/solucoes")({
   head: () => {
-    const base = pageHead({ path: "/solucoes", title: "Soluções em TI para empresas — VargasTI", description: "Conheça as soluções VargasTI: suporte técnico, gestão de ativos, central de serviços, orçamentos, agenda integrada e segurança.", crumb: "Soluções" });
+    const base = pageHead({ path: "/suporte-ti", title: "Soluções em TI para empresas — VargasTI", description: "Conheça as soluções VargasTI: suporte técnico, gestão de ativos, central de serviços, orçamentos, agenda integrada e segurança.", crumb: "Soluções" });
     return { ...base,
     scripts: [
       ...base.scripts,
@@ -24,5 +24,5 @@ export const Route = createFileRoute("/solucoes")({
       },
     ] };
   },
-  component: () => <LandingPage scrollTo="solucoes" />,
+  component: SuporteTiPagina,
 });
