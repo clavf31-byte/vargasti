@@ -51,6 +51,32 @@ export async function salvarAvaliacaoPublica(
   return { success: true };
 }
 
+/** Libera (ou tira) a avaliação da home, com o nome que vai aparecer. */
+export async function definirPublicacaoNaHome(orcamento_id: string, publicar: boolean, nome: string) {
+  const nomePublico = nome.trim();
+  if (publicar && !nomePublico) return { success: false, error: "Informe o nome que vai aparecer na home." };
+  const { error } = await supabase
+    .from("avaliacoes")
+    .update({ publicar_na_home: publicar, nome_publico: nomePublico || null })
+    .eq("orcamento_id", orcamento_id);
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
+
+export interface AvaliacaoHome {
+  rating: number;
+  comentario: string;
+  nome_publico: string;
+  created_at: string;
+}
+
+/** Avaliações liberadas para a home (funciona sem login). */
+export async function listarAvaliacoesHome(): Promise<AvaliacaoHome[]> {
+  const { data, error } = await supabase.rpc("listar_avaliacoes_home");
+  if (error || !Array.isArray(data)) return [];
+  return data as unknown as AvaliacaoHome[];
+}
+
 export async function deletarAvaliacao(orcamento_id: string) {
   try {
     const { error } = await supabase.from("avaliacoes").delete().eq("orcamento_id", orcamento_id);

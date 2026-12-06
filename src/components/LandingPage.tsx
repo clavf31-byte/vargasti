@@ -4,6 +4,7 @@ import { ArrowRight, Building2, Globe, HeartHandshake, Laptop, Leaf, ShieldCheck
 import type { LucideIcon } from "lucide-react";
 import { BotaoLink, BotaoWhats, CtaFinal, IconeCaixa, Secao, TituloSecao } from "@/components/site/blocos";
 import { CARTAO, CONTAINER } from "@/components/site/constantes";
+import { AvaliacoesHome } from "@/components/site/AvaliacoesHome";
 import { SiteShell } from "@/components/site/SiteShell";
 
 const PORTAS: { to: string; icon: LucideIcon; para: string; titulo: string; texto: string; ver: string }[] = [
@@ -111,6 +112,8 @@ export function LandingPage({ scrollTo }: { scrollTo?: string } = {}) {
           ))}
         </div>
       </Secao>
+
+      <AvaliacoesHome />
 
       <Secao id="clientes">
         <TituloSecao eyebrow="Quem confia" titulo="Empresas atendidas" />
