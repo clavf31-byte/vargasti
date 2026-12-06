@@ -74,13 +74,16 @@ export function OrcamentoCompartilhamento({
     }
   }
 
-  function enviarAvaliacao(canal: Canal, telefone: string) {
+  async function enviarAvaliacao(canal: Canal, telefone: string) {
+    const registro = await rastrearCompartilhamento(orcamento.id, cliente.id, canal, "avaliacao");
+    if (!registro.success)
+      setAviso("Compartilhamento aberto, mas não foi possível registrar no histórico.");
     const assunto = `Avalie nosso atendimento - Orçamento #${orcamento.numero_formatado}`;
     window.open(
       urlDoCanal(canal, { telefone, email: cliente.email, mensagem: msgAvaliacao, assunto }),
       "_blank",
     );
-    onCompartilhado?.(`${canal}_avaliacao`);
+    onCompartilhado?.(canal);
   }
 
   const contato = { email: cliente.email, telefone: cliente.telefone, ocupado };
