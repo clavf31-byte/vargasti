@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppShell } from "@/components/AppShell";
 import { OrcamentoFormInline } from "@/components/crm/OrcamentoFormInline";
+import { BotaoAvaliacao, type AvaliacaoLinha } from "@/components/crm/BotaoAvaliacao";
+import { listarAvaliacoesPorOrcamento } from "@/hooks/useAvaliacao";
 import { OrcamentoCompartilhamento } from "@/components/crm/OrcamentoCompartilhamento";
 import { PageHeader, EmptyState, LoadingState, StatusBadge, Btn, InlineFormPanel } from "@/components/shared";
 import { FileSpreadsheet, Search, Filter, Trash2, Eye, Share2 } from "lucide-react";
@@ -31,6 +33,7 @@ function OrcamentosPage() {
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [orcamentoCompartilhandoId, setOrcamentoCompartilhandoId] = useState<string | null>(null);
+  const [avaliacoes, setAvaliacoes] = useState<Record<string, AvaliacaoLinha>>({});
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
 
@@ -43,6 +46,7 @@ function OrcamentosPage() {
     setOrcamentos(orcRes.data || []);
     setClientes(clientRes.data || []);
     setLoading(false);
+    setAvaliacoes(await listarAvaliacoesPorOrcamento());
   };
 
   useEffect(() => { if (!user) { setLoading(false); return; } loadData(); }, [user]);
@@ -159,6 +163,11 @@ function OrcamentosPage() {
                             >
                               <Eye className="size-3" /> Ver
                             </button>
+                            <BotaoAvaliacao
+                              avaliacao={avaliacoes[o.id]}
+                              nomeCliente={o.clientes?.nome}
+                              onAtualizada={(nova) => setAvaliacoes((prev) => ({ ...prev, [o.id]: nova }))}
+                            />
                             <button
                               onClick={() => setOrcamentoCompartilhandoId(o.id)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-info/30 text-info bg-info/10 rounded-lg hover:bg-info/20 transition-colors"
