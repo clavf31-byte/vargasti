@@ -18,14 +18,36 @@ interface OrcamentoFormInlineProps {
   atendimento_id?: string;
   cliente_id_pre?: string;
   orcamentoId?: string;
+  /** Dentro de uma Janela: sem cartão e cabeçalho próprios (a Janela já tem). */
+  embutido?: boolean;
+}
+
+function CabecalhoCartao({ embutido, modoEdicao, onClose }: { embutido?: boolean; modoEdicao: boolean; onClose: () => void }) {
+  if (embutido) return null;
+  return (
+    <div className="flex items-center justify-between mb-5 pb-4 border-b border-border">
+      <h2 className="text-base font-semibold text-foreground">{modoEdicao ? "Editar Orçamento" : "Criar Novo Orçamento"}</h2>
+      <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
+        <X className="size-5" />
+      </button>
+    </div>
+  );
+}
+
+// Dentro de uma Janela o formulário perde o cartão e o cabeçalho próprios.
+function classesDoForm(embutido?: boolean) {
+  return embutido
+    ? { raiz: "", rodape: "sticky -bottom-5 -mx-6 -mb-5 flex gap-2 border-t border-border bg-card px-6 py-4" }
+    : { raiz: "card-graphite p-6", rodape: "flex gap-2 pt-2" };
 }
 
 function ErroEnvio({ mensagem }: { mensagem: string | null }) {
   return mensagem ? <p className="text-sm text-destructive">{mensagem}</p> : null;
 }
 
-export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClose, atendimento_id, cliente_id_pre, orcamentoId }: OrcamentoFormInlineProps) {
+export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClose, atendimento_id, cliente_id_pre, orcamentoId, embutido }: OrcamentoFormInlineProps) {
   const modoEdicao = !!orcamentoId;
+  const classes = classesDoForm(embutido);
   const [formData, setFormData] = useState({
     numero_formatado: "",
     cliente_id: "",
@@ -236,13 +258,8 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
   }
 
   return (
-    <div className="card-graphite p-6">
-      <div className="flex items-center justify-between mb-5 pb-4 border-b border-border">
-        <h2 className="text-base font-semibold text-foreground">{modoEdicao ? "Editar Orçamento" : "Criar Novo Orçamento"}</h2>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-          <X className="size-5" />
-        </button>
-      </div>
+    <div className={classes.raiz}>
+      <CabecalhoCartao embutido={embutido} modoEdicao={modoEdicao} onClose={onClose} />
 
       {error && (
         <div className="mb-4 px-3 py-2 text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded-lg">
@@ -433,7 +450,7 @@ export function OrcamentoFormInline({ userId, clientes, onSuccess, isOpen, onClo
 
         <ErroEnvio mensagem={error} />
 
-        <div className="flex gap-2 pt-2">
+        <div className={classes.rodape}>
           <button type="button" onClick={onClose} className="flex-1 py-2.5 border border-border rounded-lg text-sm text-foreground hover:bg-surface-2 transition-colors">
             Cancelar
           </button>
