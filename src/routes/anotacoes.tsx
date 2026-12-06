@@ -10,6 +10,7 @@ import {
   LayoutList, LayoutGrid, Table2, ChevronDown,
   AlignLeft, AlignCenter, AlignRight, Palette, CheckSquare, Type,
 } from "lucide-react";
+import { Janela } from "@/components/ui/janela";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -865,51 +866,12 @@ function NotesPage() {
 
       {/* ── Modal: definir proteção ao arquivar ─────────────────────────────── */}
       {protModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-surface border border-border rounded-2xl p-6 w-full max-w-sm space-y-4 animate-fade-in">
-            <div className="flex items-center gap-2">
-              <Lock className="size-4 text-brand" />
-              <h2 className="text-sm font-semibold text-foreground">Proteger esta anotação?</h2>
-            </div>
-
-            <div className="space-y-2">
-              {([
-                { value: "none",    label: "Não proteger",               desc: "Anotação arquivada fica visível normalmente" },
-                { value: "visible", label: "Proteger e manter visível",  desc: "Título aparece, conteúdo exige senha" },
-                { value: "hidden",  label: "Proteger e ocultar conteúdo", desc: "Exibe apenas \"Anotação protegida\", sem título" },
-              ] as { value: ProtectionMode; label: string; desc: string }[]).map((opt) => (
-                <label key={opt.value}
-                  className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
-                    protChoice === opt.value ? "border-brand/40 bg-brand/5" : "border-border hover:bg-white/5"
-                  }`}>
-                  <input type="radio" name="prot" value={opt.value}
-                    checked={protChoice === opt.value}
-                    onChange={() => { setProtChoice(opt.value as ProtectionMode); setProtError(""); }}
-                    className="mt-0.5 accent-brand" />
-                  <div>
-                    <p className="text-xs font-medium text-foreground">{opt.label}</p>
-                    <p className="text-[10px] text-muted-foreground">{opt.desc}</p>
-                  </div>
-                </label>
-              ))}
-            </div>
-
-            {protChoice !== "none" && (
-              <div className="relative">
-                <input type={protPwdShow ? "text" : "password"} placeholder="Digite a senha"
-                  value={protPwd} onChange={(e) => { setProtPwd(e.target.value); setProtError(""); }}
-                  onKeyDown={(e) => e.key === "Enter" && handleSetProtection()}
-                  autoFocus
-                  className={`w-full bg-white/5 border rounded-xl px-3 pr-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none transition-all ${protError ? "border-destructive/50" : "border-border focus:border-brand/40"}`} />
-                <button type="button" onClick={() => setProtPwdShow((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                  {protPwdShow ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                </button>
-                {protError && <p className="text-xs text-destructive mt-1">{protError}</p>}
-              </div>
-            )}
-
-            <div className="flex gap-2 justify-end">
+        <Janela
+          titulo="Proteger esta anotação?"
+          tamanho="pequena"
+          onFechar={() => setProtModal(null)}
+          rodape={
+            <>
               <button onClick={() => setProtModal(null)}
                 className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground border border-border rounded-lg transition-colors">
                 Cancelar
@@ -918,9 +880,48 @@ function NotesPage() {
                 className="px-3 py-1.5 text-xs bg-brand text-brand-foreground rounded-lg hover:bg-brand/90 transition-colors">
                 Confirmar
               </button>
-            </div>
+            </>
+          }
+        >
+          <div className="space-y-4">
+          <div className="space-y-2">
+            {([
+              { value: "none",    label: "Não proteger",               desc: "Anotação arquivada fica visível normalmente" },
+              { value: "visible", label: "Proteger e manter visível",  desc: "Título aparece, conteúdo exige senha" },
+              { value: "hidden",  label: "Proteger e ocultar conteúdo", desc: "Exibe apenas \"Anotação protegida\", sem título" },
+            ] as { value: ProtectionMode; label: string; desc: string }[]).map((opt) => (
+              <label key={opt.value}
+                className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                  protChoice === opt.value ? "border-brand/40 bg-brand/5" : "border-border hover:bg-white/5"
+                }`}>
+                <input type="radio" name="prot" value={opt.value}
+                  checked={protChoice === opt.value}
+                  onChange={() => { setProtChoice(opt.value as ProtectionMode); setProtError(""); }}
+                  className="mt-0.5 accent-brand" />
+                <div>
+                  <p className="text-xs font-medium text-foreground">{opt.label}</p>
+                  <p className="text-[10px] text-muted-foreground">{opt.desc}</p>
+                </div>
+              </label>
+            ))}
           </div>
-        </div>
+
+          {protChoice !== "none" && (
+            <div className="relative">
+              <input type={protPwdShow ? "text" : "password"} placeholder="Digite a senha"
+                value={protPwd} onChange={(e) => { setProtPwd(e.target.value); setProtError(""); }}
+                onKeyDown={(e) => e.key === "Enter" && handleSetProtection()}
+                autoFocus
+                className={`w-full bg-white/5 border rounded-xl px-3 pr-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none transition-all ${protError ? "border-destructive/50" : "border-border focus:border-brand/40"}`} />
+              <button type="button" onClick={() => setProtPwdShow((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                {protPwdShow ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+              </button>
+              {protError && <p className="text-xs text-destructive mt-1">{protError}</p>}
+            </div>
+          )}
+          </div>
+        </Janela>
       )}
     </AppShell>
   );

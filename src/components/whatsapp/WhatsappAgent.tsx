@@ -8,6 +8,7 @@ import {
   getWhatsappConfigs, getWhatsappConfig, saveWhatsappConfig, getWhatsappMessages,
   clearWhatsappMessages, deleteContactMessages, deleteWhatsappConfig, evolutionAction, WhatsappConfig, WhatsappMessage,
 } from "@/lib/api/whatsappAgent.functions";
+import { Janela } from "@/components/ui/janela";
 import { DataCard, SectionTitle, Btn } from "@/components/shared";
 
 type Tab = "status" | "messages" | "config";
@@ -801,23 +802,27 @@ function CreateAgentDialog({ onClose, onCreated }: { onClose: () => void; onCrea
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-surface border border-border rounded-xl p-6 space-y-4 max-w-sm w-full mx-4">
-        <h3 className="text-base font-semibold">Criar novo agente</h3>
-
-        <Field label="Nome" placeholder="ex: VargasTI" value={config.label || ""} onChange={(v) => setConfig({ ...config, label: v })} />
-        <Field label="Instância" placeholder="ex: vargasti" value={config.instance_name || ""} onChange={(v) => setConfig({ ...config, instance_name: v })} />
-
-        <div className="flex gap-2 pt-4">
-          <button onClick={onClose} className="flex-1 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-2">
+    <Janela
+      titulo="Criar novo agente"
+      tamanho="pequena"
+      onFechar={onClose}
+      alterado={!!(config.label || config.instance_name)}
+      rodape={
+        <>
+          <button onClick={onClose} className="px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-2">
             Cancelar
           </button>
-          <Btn onClick={handleCreate} disabled={saving || !config.label} className="flex-1">
+          <Btn onClick={handleCreate} disabled={saving || !config.label}>
             {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
             Criar
           </Btn>
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field label="Nome" placeholder="ex: VargasTI" value={config.label || ""} onChange={(v) => setConfig({ ...config, label: v })} />
+        <Field label="Instância" placeholder="ex: vargasti" value={config.instance_name || ""} onChange={(v) => setConfig({ ...config, instance_name: v })} />
       </div>
-    </div>
+    </Janela>
   );
 }

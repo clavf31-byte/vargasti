@@ -8,6 +8,7 @@ import type { UserRow } from "@/lib/api/adminUsers.functions";
 import { StatCard, Btn, EmptyState, LoadingState } from "@/components/shared";
 import { roleConfig, OPERATOR_ROLES } from "@/lib/operatorPermissions";
 import type { OperatorRole } from "@/lib/operatorPermissions";
+import { Janela } from "@/components/ui/janela";
 import {
   Shield, RefreshCw, User, Clock, UserCheck, UserX,
   Search, Pencil, X, Check, UserPlus, Eye, EyeOff,
@@ -89,18 +90,29 @@ function NewOperatorDialog({
 
   if (created) {
     return (
-      <Overlay onClose={onClose}>
+      <Overlay
+        titulo="Operador criado"
+        subtitulo="Conta ativa com acesso imediato"
+        onClose={onClose}
+        rodape={
+          <>
+            <button
+              onClick={copyCredentials}
+              className="flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-secondary border border-border text-sm text-foreground hover:bg-secondary/80 transition-colors"
+            >
+              <Copy className="size-3.5" />
+              {copied ? "Copiado!" : "Copiar credenciais"}
+            </button>
+            <button
+              onClick={onClose}
+              className="h-9 px-4 rounded-lg bg-brand text-sm font-medium text-brand-foreground hover:bg-brand/90 transition-colors"
+            >
+              Fechar
+            </button>
+          </>
+        }
+      >
         <div className="space-y-5">
-          <div className="flex items-center gap-2.5">
-            <div className="size-9 rounded-full bg-brand/10 border border-brand/20 grid place-items-center">
-              <UserCheck className="size-4 text-brand" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-foreground">Operador criado</h2>
-              <p className="text-[11px] text-muted-foreground">Conta ativa com acesso imediato</p>
-            </div>
-          </div>
-
           <div className="rounded-xl bg-secondary/40 border border-border p-4 space-y-3 font-mono text-sm">
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground text-xs">Email</span>
@@ -118,35 +130,37 @@ function NewOperatorDialog({
               Email de acesso enviado para {created.email}
             </p>
           )}
-
-          <div className="flex gap-2">
-            <button
-              onClick={copyCredentials}
-              className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-lg bg-secondary border border-border text-sm text-foreground hover:bg-secondary/80 transition-colors"
-            >
-              <Copy className="size-3.5" />
-              {copied ? "Copiado!" : "Copiar credenciais"}
-            </button>
-            <button
-              onClick={onClose}
-              className="flex-1 h-9 rounded-lg bg-brand text-sm font-medium text-brand-foreground hover:bg-brand/90 transition-colors"
-            >
-              Fechar
-            </button>
-          </div>
         </div>
       </Overlay>
     );
   }
 
   return (
-    <Overlay onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex items-center gap-2.5 mb-1">
-          <UserPlus className="size-4 text-brand" />
-          <h2 className="text-base font-bold text-foreground">Novo Operador</h2>
-        </div>
-
+    <Overlay
+      titulo="Novo Operador"
+      onClose={onClose}
+      alterado={!!(form.full_name.trim() || form.email.trim())}
+      rodape={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 px-4 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="form-novo-operador"
+            disabled={busy}
+            className="h-9 px-4 rounded-lg bg-brand text-sm font-medium text-brand-foreground hover:bg-brand/90 disabled:opacity-60 transition-colors"
+          >
+            {busy ? "Criando..." : "Criar Operador"}
+          </button>
+        </>
+      }
+    >
+      <form id="form-novo-operador" onSubmit={handleSubmit} className="space-y-4">
         <Field label="Nome completo">
           <input
             required
@@ -225,39 +239,25 @@ function NewOperatorDialog({
             {error}
           </p>
         )}
-
-        <div className="flex gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 h-9 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="flex-1 h-9 rounded-lg bg-brand text-sm font-medium text-brand-foreground hover:bg-brand/90 disabled:opacity-60 transition-colors"
-          >
-            {busy ? "Criando..." : "Criar Operador"}
-          </button>
-        </div>
       </form>
     </Overlay>
   );
 }
 
-function Overlay({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+interface OverlayProps {
+  titulo: string;
+  subtitulo?: string;
+  onClose: () => void;
+  rodape?: React.ReactNode;
+  alterado?: boolean;
+  children: React.ReactNode;
+}
+
+function Overlay({ titulo, subtitulo, onClose, rodape, alterado, children }: OverlayProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/60" />
-      <div
-        className="relative w-full max-w-md bg-surface border border-border rounded-2xl shadow-2xl p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {children}
-      </div>
-    </div>
+    <Janela titulo={titulo} subtitulo={subtitulo} onFechar={onClose} rodape={rodape} alterado={alterado}>
+      {children}
+    </Janela>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Janela } from "@/components/ui/janela";
 import { SheetData, normalizeDate } from "./useExcelStore";
 
 interface Props {
@@ -168,9 +169,18 @@ export function ExcelActions({ sheetData, onUpdateSheet }: Props) {
       </div>
 
       {modal === "replace" && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background border border-border rounded p-5 w-80 flex flex-col gap-3">
-            <div className="text-xs font-medium">Substituir texto</div>
+        <Janela
+          titulo="Substituir texto"
+          tamanho="pequena"
+          onFechar={() => setModal(null)}
+          rodape={
+            <>
+              <button onClick={() => setModal(null)} className="px-3 py-1.5 rounded text-[10px] border border-border text-muted-foreground hover:text-foreground transition-colors">Cancelar</button>
+              <button onClick={applyReplace} className="px-3 py-1.5 rounded text-[10px] bg-brand text-brand-foreground hover:bg-brand/90 transition-colors">Aplicar</button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
             <select
               value={replaceCol}
               onChange={(e) => setReplaceCol(+e.target.value)}
@@ -191,18 +201,23 @@ export function ExcelActions({ sheetData, onUpdateSheet }: Props) {
               placeholder="Para..."
               className="bg-background border border-border rounded px-2 py-1.5 text-[10px] focus:outline-none focus:border-brand/50 placeholder:text-muted-foreground/60"
             />
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setModal(null)} className="px-3 py-1.5 rounded text-[10px] border border-border text-muted-foreground hover:text-foreground transition-colors">Cancelar</button>
-              <button onClick={applyReplace} className="px-3 py-1.5 rounded text-[10px] bg-brand text-brand-foreground hover:bg-brand/90 transition-colors">Aplicar</button>
-            </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {modal === "split" && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background border border-border rounded p-5 w-80 flex flex-col gap-3">
-            <div className="text-xs font-medium">Separar coluna por delimitador</div>
+        <Janela
+          titulo="Separar coluna por delimitador"
+          tamanho="pequena"
+          onFechar={() => setModal(null)}
+          rodape={
+            <>
+              <button onClick={() => setModal(null)} className="px-3 py-1.5 rounded text-[10px] border border-border text-muted-foreground hover:text-foreground transition-colors">Cancelar</button>
+              <button onClick={applySplit} className="px-3 py-1.5 rounded text-[10px] bg-brand text-brand-foreground hover:bg-brand/90 transition-colors">Separar</button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
             <select
               value={splitCol}
               onChange={(e) => setSplitCol(+e.target.value)}
@@ -216,18 +231,23 @@ export function ExcelActions({ sheetData, onUpdateSheet }: Props) {
               placeholder="Delimitador (ex: ; , |)"
               className="bg-background border border-border rounded px-2 py-1.5 text-[10px] focus:outline-none focus:border-brand/50 placeholder:text-muted-foreground/60"
             />
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setModal(null)} className="px-3 py-1.5 rounded text-[10px] border border-border text-muted-foreground hover:text-foreground transition-colors">Cancelar</button>
-              <button onClick={applySplit} className="px-3 py-1.5 rounded text-[10px] bg-brand text-brand-foreground hover:bg-brand/90 transition-colors">Separar</button>
-            </div>
           </div>
-        </div>
+        </Janela>
       )}
 
       {modal === "join" && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background border border-border rounded p-5 w-80 flex flex-col gap-3">
-            <div className="text-xs font-medium">Juntar colunas</div>
+        <Janela
+          titulo="Juntar colunas"
+          tamanho="pequena"
+          onFechar={() => { setModal(null); setJoinCols([]); }}
+          rodape={
+            <>
+              <button onClick={() => { setModal(null); setJoinCols([]); }} className="px-3 py-1.5 rounded text-[10px] border border-border text-muted-foreground hover:text-foreground transition-colors">Cancelar</button>
+              <button onClick={applyJoin} disabled={joinCols.length < 2} className="px-3 py-1.5 rounded text-[10px] bg-brand text-brand-foreground hover:bg-brand/90 disabled:opacity-50 transition-colors">Juntar</button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-1.5">
               {headers.map((h, i) => (
                 <button
@@ -253,12 +273,8 @@ export function ExcelActions({ sheetData, onUpdateSheet }: Props) {
               placeholder="Nome da nova coluna (opcional)"
               className="bg-background border border-border rounded px-2 py-1.5 text-[10px] focus:outline-none focus:border-brand/50 placeholder:text-muted-foreground/60"
             />
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => { setModal(null); setJoinCols([]); }} className="px-3 py-1.5 rounded text-[10px] border border-border text-muted-foreground hover:text-foreground transition-colors">Cancelar</button>
-              <button onClick={applyJoin} disabled={joinCols.length < 2} className="px-3 py-1.5 rounded text-[10px] bg-brand text-brand-foreground hover:bg-brand/90 disabled:opacity-50 transition-colors">Juntar</button>
-            </div>
           </div>
-        </div>
+        </Janela>
       )}
     </div>
   );
