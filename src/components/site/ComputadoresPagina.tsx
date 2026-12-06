@@ -20,12 +20,13 @@ const PASSOS = [
   { icon: ClipboardCheck, titulo: "Valor antes de começar", texto: "Você recebe o orçamento e aprova pelo celular." },
   { icon: Truck, titulo: "Coleta no seu endereço", texto: "Buscamos o equipamento. Região e valor são combinados no orçamento." },
   { icon: Search, titulo: "Diagnóstico", texto: "Você recebe o que encontramos e o que será feito." },
-  { icon: Cpu, titulo: "Serviço e testes", texto: "Avisamos o andamento e fazemos testes de desempenho antes de devolver." },
+  { icon: Cpu, titulo: "Serviço e testes", texto: "Avisamos o andamento e fazemos testes de estabilidade e desempenho antes de devolver." },
   { icon: Laptop, titulo: "Entrega com relatório", texto: "Equipamento funcionando e o relatório do serviço." },
 ];
 
 const ACOMPANHA = [
   "Status do equipamento em tempo real",
+  "Relatório do serviço com o que foi encontrado e testado",
   "Técnico responsável pelo serviço",
   "Aviso quando o serviço é concluído",
   "Avaliação do atendimento ao final",
@@ -50,10 +51,11 @@ function Acompanhamento() {
       <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.05] p-5">
         <h4 className="text-sm font-bold text-cyan-300 mb-3">O relatório do serviço traz</h4>
         <ul className="space-y-2 text-sm text-slate-200">
-          <li>O que encontramos no equipamento</li>
-          <li>O que foi feito</li>
-          <li>Os testes de desempenho realizados</li>
-          <li>O resultado final</li>
+          <li>Diagnóstico: o que causou o problema, em linguagem simples</li>
+          <li>Correções realizadas</li>
+          <li>Configurações que você pediu</li>
+          <li>Testes e análises feitos no equipamento</li>
+          <li>Situação atual e o que falta para a entrega</li>
         </ul>
       </div>
     </div>

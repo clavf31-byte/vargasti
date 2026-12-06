@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppShell } from "@/components/AppShell";
 import { OrcamentoItensTable } from "@/components/crm/OrcamentoItensTable";
 import { OrcamentoItemForm } from "@/components/crm/OrcamentoItemForm";
+import { RelatorioServicoBotao } from "@/components/crm/RelatorioServicoBotao";
 import { AvaliacaoClienteJanela } from "@/components/crm/AvaliacaoClienteJanela";
 import { OrcamentoFormInline } from "@/components/crm/OrcamentoFormInline";
 import { OrcamentoCompartilhamento } from "@/components/crm/OrcamentoCompartilhamento";
@@ -373,6 +374,7 @@ function OrcamentoUnificadoPage() {
             <p className="text-sm text-muted-foreground">{cliente?.nome}</p>
           </div>
           <div className="ml-auto flex items-center gap-4">
+            <RelatorioServicoBotao orcamentoId={id} usuario={user} cliente={cliente} os={os} />
             {avaliacao && (
               <button
                 onClick={() => setShowAvaliacaoModal(true)}

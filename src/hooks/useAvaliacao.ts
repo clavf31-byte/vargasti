@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { RelatorioCampos } from "@/lib/crm/relatorioServico";
 
 export async function obterAvaliacao(orcamento_id: string) {
   try {
@@ -24,6 +25,7 @@ export interface AcompanhamentoPublico {
   cliente_nome: string | null;
   os: { status: string; tecnico: string | null; data_inicio: string | null } | null;
   avaliacao: { rating: number; comentario: string | null } | null;
+  relatorio?: (Partial<RelatorioCampos> & { atualizado_em: string }) | null;
 }
 
 /** Dados da página pública de acompanhamento (funciona sem login). */

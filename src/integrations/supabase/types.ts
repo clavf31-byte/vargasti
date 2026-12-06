@@ -1263,6 +1263,57 @@ export type Database = {
           },
         ]
       }
+      relatorios_servico: {
+        Row: {
+          configuracoes: string
+          correcoes: string
+          created_at: string
+          diagnostico: string
+          id: string
+          orcamento_id: string
+          publicado: boolean
+          situacao_atual: string
+          testes: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          configuracoes?: string
+          correcoes?: string
+          created_at?: string
+          diagnostico?: string
+          id?: string
+          orcamento_id: string
+          publicado?: boolean
+          situacao_atual?: string
+          testes?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          configuracoes?: string
+          correcoes?: string
+          created_at?: string
+          diagnostico?: string
+          id?: string
+          orcamento_id?: string
+          publicado?: boolean
+          situacao_atual?: string
+          testes?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relatorios_servico_orcamento_id_fkey"
+            columns: ["orcamento_id"]
+            isOneToOne: true
+            referencedRelation: "orcamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orcamento_itens: {
         Row: {
           created_at: string
