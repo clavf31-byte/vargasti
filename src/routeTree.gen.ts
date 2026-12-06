@@ -15,6 +15,7 @@ import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as AnotacoesRouteImport } from './routes/anotacoes'
 import { Route as ArquivosRouteImport } from './routes/arquivos'
 import { Route as ClientesRouteImport } from './routes/clientes'
+import { Route as ComputadoresRouteImport } from './routes/computadores'
 import { Route as ConfigRouteImport } from './routes/config'
 import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as CrmRouteImport } from './routes/crm'
@@ -24,8 +25,10 @@ import { Route as FerramentasRouteImport } from './routes/ferramentas'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PlataformaRouteImport } from './routes/plataforma'
 import { Route as ProjetosRouteImport } from './routes/projetos'
+import { Route as SitesEAppsRouteImport } from './routes/sites-e-apps'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
+import { Route as SuporteTiRouteImport } from './routes/suporte-ti'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminOperatorIdRouteImport } from './routes/admin.$operatorId'
 import { Route as AdminSetupRouteImport } from './routes/admin.setup'
@@ -111,6 +114,11 @@ const ClientesRoute = ClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ComputadoresRoute = ComputadoresRouteImport.update({
+  id: '/computadores',
+  path: '/computadores',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfigRoute = ConfigRouteImport.update({
   id: '/config',
   path: '/config',
@@ -156,6 +164,11 @@ const ProjetosRoute = ProjetosRouteImport.update({
   path: '/projetos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitesEAppsRoute = SitesEAppsRouteImport.update({
+  id: '/sites-e-apps',
+  path: '/sites-e-apps',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SobreRoute = SobreRouteImport.update({
   id: '/sobre',
   path: '/sobre',
@@ -164,6 +177,11 @@ const SobreRoute = SobreRouteImport.update({
 const SolucoesRoute = SolucoesRouteImport.update({
   id: '/solucoes',
   path: '/solucoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuporteTiRoute = SuporteTiRouteImport.update({
+  id: '/suporte-ti',
+  path: '/suporte-ti',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -448,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/anotacoes': typeof AnotacoesRoute
   '/arquivos': typeof ArquivosRoute
   '/clientes': typeof ClientesRoute
+  '/computadores': typeof ComputadoresRoute
   '/config': typeof ConfigRouteWithChildren
   '/contato': typeof ContatoRoute
   '/crm': typeof CrmRouteWithChildren
@@ -457,8 +476,10 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/plataforma': typeof PlataformaRoute
   '/projetos': typeof ProjetosRoute
+  '/sites-e-apps': typeof SitesEAppsRoute
   '/sobre': typeof SobreRoute
   '/solucoes': typeof SolucoesRoute
+  '/suporte-ti': typeof SuporteTiRoute
   '/admin/$operatorId': typeof AdminOperatorIdRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/debug-fetch-emails': typeof ApiDebugFetchEmailsRoute
@@ -520,6 +541,7 @@ export interface FileRoutesByTo {
   '/anotacoes': typeof AnotacoesRoute
   '/arquivos': typeof ArquivosRoute
   '/clientes': typeof ClientesRoute
+  '/computadores': typeof ComputadoresRoute
   '/contato': typeof ContatoRoute
   '/crm': typeof CrmRouteWithChildren
   '/dashboard': typeof DashboardRoute
@@ -527,8 +549,10 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/plataforma': typeof PlataformaRoute
   '/projetos': typeof ProjetosRoute
+  '/sites-e-apps': typeof SitesEAppsRoute
   '/sobre': typeof SobreRoute
   '/solucoes': typeof SolucoesRoute
+  '/suporte-ti': typeof SuporteTiRoute
   '/admin/$operatorId': typeof AdminOperatorIdRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/debug-fetch-emails': typeof ApiDebugFetchEmailsRoute
@@ -587,6 +611,7 @@ export interface FileRoutesById {
   '/anotacoes': typeof AnotacoesRoute
   '/arquivos': typeof ArquivosRoute
   '/clientes': typeof ClientesRoute
+  '/computadores': typeof ComputadoresRoute
   '/config': typeof ConfigRouteWithChildren
   '/contato': typeof ContatoRoute
   '/crm': typeof CrmRouteWithChildren
@@ -596,8 +621,10 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/plataforma': typeof PlataformaRoute
   '/projetos': typeof ProjetosRoute
+  '/sites-e-apps': typeof SitesEAppsRoute
   '/sobre': typeof SobreRoute
   '/solucoes': typeof SolucoesRoute
+  '/suporte-ti': typeof SuporteTiRoute
   '/admin/$operatorId': typeof AdminOperatorIdRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/debug-fetch-emails': typeof ApiDebugFetchEmailsRoute
@@ -662,6 +689,7 @@ export interface FileRouteTypes {
     | '/anotacoes'
     | '/arquivos'
     | '/clientes'
+    | '/computadores'
     | '/config'
     | '/contato'
     | '/crm'
@@ -671,8 +699,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/plataforma'
     | '/projetos'
+    | '/sites-e-apps'
     | '/sobre'
     | '/solucoes'
+    | '/suporte-ti'
     | '/admin/$operatorId'
     | '/admin/setup'
     | '/api/debug-fetch-emails'
@@ -734,6 +764,7 @@ export interface FileRouteTypes {
     | '/anotacoes'
     | '/arquivos'
     | '/clientes'
+    | '/computadores'
     | '/contato'
     | '/crm'
     | '/dashboard'
@@ -741,8 +772,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/plataforma'
     | '/projetos'
+    | '/sites-e-apps'
     | '/sobre'
     | '/solucoes'
+    | '/suporte-ti'
     | '/admin/$operatorId'
     | '/admin/setup'
     | '/api/debug-fetch-emails'
@@ -800,6 +833,7 @@ export interface FileRouteTypes {
     | '/anotacoes'
     | '/arquivos'
     | '/clientes'
+    | '/computadores'
     | '/config'
     | '/contato'
     | '/crm'
@@ -809,8 +843,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/plataforma'
     | '/projetos'
+    | '/sites-e-apps'
     | '/sobre'
     | '/solucoes'
+    | '/suporte-ti'
     | '/admin/$operatorId'
     | '/admin/setup'
     | '/api/debug-fetch-emails'
@@ -874,6 +910,7 @@ export interface RootRouteChildren {
   AnotacoesRoute: typeof AnotacoesRoute
   ArquivosRoute: typeof ArquivosRoute
   ClientesRoute: typeof ClientesRoute
+  ComputadoresRoute: typeof ComputadoresRoute
   ConfigRoute: typeof ConfigRouteWithChildren
   ContatoRoute: typeof ContatoRoute
   CrmRoute: typeof CrmRouteWithChildren
@@ -883,8 +920,10 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PlataformaRoute: typeof PlataformaRoute
   ProjetosRoute: typeof ProjetosRoute
+  SitesEAppsRoute: typeof SitesEAppsRoute
   SobreRoute: typeof SobreRoute
   SolucoesRoute: typeof SolucoesRoute
+  SuporteTiRoute: typeof SuporteTiRoute
   ApiDebugFetchEmailsRoute: typeof ApiDebugFetchEmailsRoute
   ApiDebugGmailTokenRoute: typeof ApiDebugGmailTokenRoute
   ApiDebugInterpretEmailRoute: typeof ApiDebugInterpretEmailRoute
@@ -945,6 +984,13 @@ declare module '@tanstack/react-router' {
       path: '/clientes'
       fullPath: '/clientes'
       preLoaderRoute: typeof ClientesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/computadores': {
+      id: '/computadores'
+      path: '/computadores'
+      fullPath: '/computadores'
+      preLoaderRoute: typeof ComputadoresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/config': {
@@ -1010,6 +1056,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjetosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sites-e-apps': {
+      id: '/sites-e-apps'
+      path: '/sites-e-apps'
+      fullPath: '/sites-e-apps'
+      preLoaderRoute: typeof SitesEAppsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sobre': {
       id: '/sobre'
       path: '/sobre'
@@ -1022,6 +1075,13 @@ declare module '@tanstack/react-router' {
       path: '/solucoes'
       fullPath: '/solucoes'
       preLoaderRoute: typeof SolucoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/suporte-ti': {
+      id: '/suporte-ti'
+      path: '/suporte-ti'
+      fullPath: '/suporte-ti'
+      preLoaderRoute: typeof SuporteTiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -1571,6 +1631,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnotacoesRoute: AnotacoesRoute,
   ArquivosRoute: ArquivosRoute,
   ClientesRoute: ClientesRoute,
+  ComputadoresRoute: ComputadoresRoute,
   ConfigRoute: ConfigRouteWithChildren,
   ContatoRoute: ContatoRoute,
   CrmRoute: CrmRouteWithChildren,
@@ -1580,8 +1641,10 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PlataformaRoute: PlataformaRoute,
   ProjetosRoute: ProjetosRoute,
+  SitesEAppsRoute: SitesEAppsRoute,
   SobreRoute: SobreRoute,
   SolucoesRoute: SolucoesRoute,
+  SuporteTiRoute: SuporteTiRoute,
   ApiDebugFetchEmailsRoute: ApiDebugFetchEmailsRoute,
   ApiDebugGmailTokenRoute: ApiDebugGmailTokenRoute,
   ApiDebugInterpretEmailRoute: ApiDebugInterpretEmailRoute,
