@@ -123,7 +123,7 @@ export const updateUser = createServerFn({ method: "POST" })
 
 export const updatePermissions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ userId: z.string(), permissions: z.record(z.boolean()) }))
+  .inputValidator(z.object({ userId: z.string(), permissions: z.record(z.string(), z.boolean()) }))
   .handler(async ({ context, data }) => {
     await assertAdmin(context.userId);
     const { error } = await supabaseAdmin
