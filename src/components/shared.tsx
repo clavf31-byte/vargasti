@@ -9,6 +9,7 @@ import {
   type ElementType,
   type FC,
 } from "react";
+import { Janela } from "@/components/ui/janela";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // ── PageHeader ────────────────────────────────────────────────────────────────
@@ -389,30 +390,9 @@ interface FormModalProps {
 
 export function FormModal({ title, subtitle, onClose, children, footer }: FormModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-background/85 backdrop-blur-sm" />
-      <div
-        className="relative card-graphite w-full max-w-md p-6 space-y-5 max-h-[90vh] overflow-y-auto animate-fade-in"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground tracking-tight">{title}</h2>
-            {subtitle && <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>}
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors shrink-0"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-        {children}
-        {footer && (
-          <div className="flex justify-end gap-2 pt-4 border-t border-border/60">{footer}</div>
-        )}
-      </div>
-    </div>
+    <Janela titulo={title} subtitulo={subtitle} onFechar={onClose} rodape={footer}>
+      {children}
+    </Janela>
   );
 }
 
