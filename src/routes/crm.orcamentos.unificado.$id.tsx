@@ -725,18 +725,17 @@ function OrcamentoUnificadoPage() {
 
       {/* MODAL DE EDIÇÃO */}
       {showEditModal && user && (
-        <div className="fixed inset-0 bg-black/50 z-50 overflow-y-auto p-4">
-          <div className="max-w-3xl mx-auto">
-            <OrcamentoFormInline
-              userId={user.id}
-              clientes={clientes}
-              orcamentoId={id}
-              isOpen={showEditModal}
-              onClose={() => setShowEditModal(false)}
-              onSuccess={() => loadData()}
-            />
-          </div>
-        </div>
+        <Janela titulo="Editar orçamento" tamanho="grande" onFechar={() => setShowEditModal(false)}>
+          <OrcamentoFormInline
+            embutido
+            userId={user.id}
+            clientes={clientes}
+            orcamentoId={id}
+            isOpen={showEditModal}
+            onClose={() => setShowEditModal(false)}
+            onSuccess={() => loadData()}
+          />
+        </Janela>
       )}
 
       {/* Modal de Avaliação */}
