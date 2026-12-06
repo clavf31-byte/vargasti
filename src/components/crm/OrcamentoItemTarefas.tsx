@@ -13,10 +13,11 @@ export function OrcamentoItemTarefas({ servicoId, isExpanded: initialExpanded = 
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (servicoId && isExpanded) {
+    // Carrega ao montar: o botão de expandir só aparece quando já há tarefas.
+    if (servicoId) {
       carregarTarefas();
     }
-  }, [servicoId, isExpanded]);
+  }, [servicoId]);
 
   async function carregarTarefas() {
     if (!servicoId) return;
@@ -36,9 +37,6 @@ export function OrcamentoItemTarefas({ servicoId, isExpanded: initialExpanded = 
             onClick={() => {
               const newExpanded = !isExpanded;
               setIsExpanded(newExpanded);
-              if (newExpanded && tarefas.length === 0) {
-                carregarTarefas();
-              }
             }}
             className="w-full flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:bg-surface/50 transition-colors"
           >
