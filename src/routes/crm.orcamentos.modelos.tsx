@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/shared";
 import { Package, Trash2, Edit2, X, Plus } from "lucide-react";
+import { Janela } from "@/components/ui/janela";
 import { obterModelos, criarModelo, atualizarModelo, deletarModelo } from "@/hooks/useOrcamentoModelos";
 
 export const Route = createFileRoute("/crm/orcamentos/modelos")({
@@ -232,115 +233,102 @@ function ModelosPage() {
 
       {/* MODAL */}
       {showModal && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-          onClick={() => setShowModal(false)}
-        >
-          <div
-            className="card-graphite p-6 w-full max-w-500px max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4 pb-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">
-                {editandoId ? "Editar Modelo" : "Novo Modelo de Orçamento"}
-              </h2>
+        <Janela
+          titulo={editandoId ? "Editar Modelo" : "Novo Modelo de Orçamento"}
+          tamanho="media"
+          onFechar={() => setShowModal(false)}
+          alterado={formData.nome.trim().length > 0 || formData.itens.some((i) => i.descricao.trim())}
+          rodape={
+            <>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-surface-2 transition-colors"
               >
-                <X className="size-5" />
+                Cancelar
               </button>
+              <button
+                type="submit"
+                form="form-modelo-orcamento"
+                className="px-4 py-2 text-sm rounded-lg bg-select text-white font-semibold hover:bg-select/90 transition-colors"
+              >
+                {editandoId ? "Atualizar" : "Criar"} Modelo
+              </button>
+            </>
+          }
+        >
+          <form id="form-modelo-orcamento" onSubmit={handleSalvar} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+                Nome do Modelo *
+              </label>
+              <input
+                type="text"
+                value={formData.nome}
+                onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                placeholder="Ex: Formatação Padrão"
+                className="input-base w-full"
+                required
+              />
             </div>
 
-            <form onSubmit={handleSalvar} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
-                  Nome do Modelo *
-                </label>
-                <input
-                  type="text"
-                  value={formData.nome}
-                  onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                  placeholder="Ex: Formatação Padrão"
-                  className="input-base w-full"
-                  required
-                />
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+                Descrição
+              </label>
+              <textarea
+                value={formData.descricao}
+                onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
+                placeholder="Ex: Formatação completa com backup..."
+                rows={2}
+                className="input-base w-full resize-y"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+                📦 Itens do Modelo
+              </label>
+              <div className="space-y-2 bg-surface/30 p-3 rounded-lg mb-2">
+                {formData.itens.map((item, idx) => (
+                  <div key={idx} className="flex gap-2 items-center">
+                    <input
+                      type="text"
+                      value={item.descricao}
+                      onChange={(e) => {
+                        const novoItens = [...formData.itens];
+                        novoItens[idx] = { ...novoItens[idx], descricao: e.target.value };
+                        setFormData({ ...formData, itens: novoItens });
+                      }}
+                      placeholder="Nome do serviço ou peça"
+                      className="input-base flex-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData({
+                          ...formData,
+                          itens: formData.itens.filter((_, i) => i !== idx),
+                        });
+                      }}
+                      className="text-destructive hover:text-destructive/80 transition-colors p-1"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                ))}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
-                  Descrição
-                </label>
-                <textarea
-                  value={formData.descricao}
-                  onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
-                  placeholder="Ex: Formatação completa com backup..."
-                  rows={2}
-                  className="input-base w-full resize-y"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
-                  📦 Itens do Modelo
-                </label>
-                <div className="space-y-2 bg-surface/30 p-3 rounded-lg mb-2">
-                  {formData.itens.map((item, idx) => (
-                    <div key={idx} className="flex gap-2 items-center">
-                      <input
-                        type="text"
-                        value={item.descricao}
-                        onChange={(e) => {
-                          const novoItens = [...formData.itens];
-                          novoItens[idx] = { ...novoItens[idx], descricao: e.target.value };
-                          setFormData({ ...formData, itens: novoItens });
-                        }}
-                        placeholder="Nome do serviço ou peça"
-                        className="input-base flex-1 text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFormData({
-                            ...formData,
-                            itens: formData.itens.filter((_, i) => i !== idx),
-                          });
-                        }}
-                        className="text-destructive hover:text-destructive/80 transition-colors p-1"
-                      >
-                        <X className="size-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, itens: [...formData.itens, { descricao: "" }] })}
-                  className="text-xs font-semibold text-brand hover:text-brand/80 transition-colors flex items-center gap-1"
-                >
-                  <Plus className="size-3.5" /> Adicionar Item
-                </button>
-              </div>
-
-              <div className="flex gap-2 pt-4 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="flex-1 px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-surface-2 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 text-sm rounded-lg bg-select text-white font-semibold hover:bg-select/90 transition-colors"
-                >
-                  {editandoId ? "Atualizar" : "Criar"} Modelo
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, itens: [...formData.itens, { descricao: "" }] })}
+                className="text-xs font-semibold text-brand hover:text-brand/80 transition-colors flex items-center gap-1"
+              >
+                <Plus className="size-3.5" /> Adicionar Item
+              </button>
+            </div>
+          </form>
+        </Janela>
       )}
     </AppShell>
   );

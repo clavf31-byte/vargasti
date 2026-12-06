@@ -13,6 +13,7 @@ import { OrcamentoCompartilhamento } from "@/components/crm/OrcamentoCompartilha
 import { OSForm, type OSFormValues } from "@/components/crm/OSForm";
 import { TimelineAcompanhamento } from "@/components/crm/TimelineAcompanhamento";
 import { baixarPDFOrcamento } from "@/lib/pdf-generator";
+import { Janela } from "@/components/ui/janela";
 import { useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/crm/orcamentos/$id")({
@@ -734,68 +735,33 @@ function OrcamentoDetalhePage() {
         )}
 
         {showReverterConfirm && (
-          <div style={{
-            position: "fixed" as const,
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 100,
-          }} onClick={() => setShowReverterConfirm(false)}>
-            <div style={{
-              background: "white",
-              borderRadius: 12,
-              padding: 32,
-              maxWidth: 400,
-              textAlign: "center" as const,
-              boxShadow: "0 10px 40px rgba(0,0,0,.2)",
-            }} onClick={(e) => e.stopPropagation()}>
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2332", marginBottom: 12 }}>
-                Reverter para Rascunho?
-              </h2>
-              <p style={{ fontSize: 14, color: "#64748b", marginBottom: 24, lineHeight: 1.6 }}>
-                Tem certeza que deseja reverter o orçamento <strong>#{orcamento?.numero_formatado}</strong> para rascunho? Ele deixará de estar aprovado.
-              </p>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <Janela
+            titulo="Reverter para Rascunho?"
+            subtitulo={`Orçamento #${orcamento?.numero_formatado}`}
+            tamanho="pequena"
+            onFechar={() => setShowReverterConfirm(false)}
+            rodape={
+              <>
                 <button
                   onClick={() => setShowReverterConfirm(false)}
-                  style={{
-                    padding: "12px 24px",
-                    border: "1.5px solid #e2e8f0",
-                    borderRadius: 8,
-                    background: "white",
-                    color: "#64748b",
-                    cursor: "pointer",
-                    fontWeight: 600,
-                    fontSize: 14,
-                  }}
+                  className="px-4 py-2 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-surface-2"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleReverterParaRascunho}
                   disabled={actionLoading}
-                  style={{
-                    padding: "12px 24px",
-                    borderRadius: 8,
-                    background: "#ef4444",
-                    color: "white",
-                    border: "none",
-                    cursor: actionLoading ? "not-allowed" : "pointer",
-                    fontWeight: 600,
-                    fontSize: 14,
-                    opacity: actionLoading ? 0.6 : 1,
-                  }}
+                  className="px-4 py-2 rounded-lg bg-destructive text-sm font-semibold text-white hover:bg-destructive/90 disabled:opacity-60"
                 >
                   {actionLoading ? "Revertendo..." : "Sim, Reverter"}
                 </button>
-              </div>
-            </div>
-          </div>
+              </>
+            }
+          >
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Tem certeza que deseja reverter este orçamento para rascunho? Ele deixará de estar aprovado.
+            </p>
+          </Janela>
         )}
 
         {showShareModal && approvalUrl && cliente && orcamento && (
