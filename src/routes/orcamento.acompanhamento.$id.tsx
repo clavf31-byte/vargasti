@@ -1,10 +1,10 @@
 import client from "@/config/client";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { obterAvaliacao, salvarAvaliacao } from "@/hooks/useAvaliacao";
+import { obterAcompanhamentoPublico, salvarAvaliacaoPublica, type AcompanhamentoPublico } from "@/hooks/useAvaliacao";
 import vargasLogo from "@/assets/vargasti-icon.png";
 import { CheckCircle2, Clock, AlertCircle } from "lucide-react";
+import { AvaliacaoServico } from "@/components/AvaliacaoServico";
 
 export const Route = createFileRoute("/orcamento/acompanhamento/$id")({
   head: () => ({
@@ -29,9 +29,15 @@ function fmtDate(iso: string) {
 function AcompanhamentoPage() {
   const { id } = Route.useParams();
 
-  const [orcamento, setOrcamento] = useState<any>(null);
-  const [os, setOs] = useState<any>(null);
-  const [avaliacao, setAvaliacao] = useState<any>(null);
+  const [orcamento, setOrcamento] = useState<{
+    id: string;
+    numero_formatado: string;
+    total: number | null;
+    data_criacao: string;
+    clientes: { nome: string | null };
+  } | null>(null);
+  const [os, setOs] = useState<AcompanhamentoPublico["os"]>(null);
+  const [avaliacao, setAvaliacao] = useState<AcompanhamentoPublico["avaliacao"]>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [rating, setRating] = useState(0);
@@ -46,74 +52,27 @@ function AcompanhamentoPage() {
   async function loadData() {
     try {
       setLoading(true);
+      // Página pública: o cliente não está logado, então tudo vem de uma função do banco
+      // que devolve só o que a página precisa.
+      const dados = await obterAcompanhamentoPublico(id);
+      if (!dados) throw new Error("Orçamento não encontrado");
 
-      // Página pública - qualquer um com o ID consegue acessar
-      console.log("📥 Carregando orçamento:", id);
-
-      const result = await supabase
-        .from("orcamentos")
-        .select("*")
-        .eq("id", id)
-        .single();
-
-      console.log("🔍 Query result:", result);
-      const { data: orcData, error: orcError } = result;
-
-      if (orcError) {
-        console.error("❌ Erro na query:", orcError);
-        throw new Error(`Orçamento não encontrado: ${orcError.message}`);
-      }
-
-      if (!orcData) {
-        throw new Error("Orçamento não encontrado (dados vazios)");
-      }
-
-      console.log("✅ Orçamento carregado:", orcData);
-      setOrcamento(orcData);
-
-      // Carregar cliente separadamente
-      if (orcData.cliente_id) {
-        const { data: clienteData } = await supabase
-          .from("clientes")
-          .select("nome, telefone")
-          .eq("id", orcData.cliente_id)
-          .single();
-
-        if (clienteData) {
-          setOrcamento((prev: any) => ({
-            ...prev,
-            clientes: clienteData
-          }));
-        }
-      }
-
-      // Carregar OS vinculada
-      const { data: osDataList, error: osError } = await supabase
-        .from("ordens_servico")
-        .select("*")
-        .eq("orcamento_id", id);
-
-      if (osError) {
-        console.warn("⚠️ Erro ao carregar OS:", osError);
-      } else if (osDataList && osDataList.length > 0) {
-        console.log("✅ OS carregada:", osDataList[0]);
-        setOs(osDataList[0]);
-      } else {
-        console.log("ℹ️ Nenhuma OS encontrada");
-      }
-
-      // Carregar avaliação se existir
-      const avalData = await obterAvaliacao(id);
-      if (avalData) {
-        setAvaliacao(avalData);
-        setRating(avalData.rating);
-        setComentario(avalData.comentario || "");
+      setOrcamento({
+        id: dados.id,
+        numero_formatado: dados.numero_formatado,
+        total: dados.total,
+        data_criacao: dados.data_criacao,
+        clientes: { nome: dados.cliente_nome },
+      });
+      setOs(dados.os);
+      if (dados.avaliacao) {
+        setAvaliacao(dados.avaliacao);
+        setRating(dados.avaliacao.rating);
+        setComentario(dados.avaliacao.comentario || "");
         setAvaliacaoEnviada(true);
       }
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Erro ao carregar dados";
-      console.error("❌ Erro ao carregar acompanhamento:", { err, id, errorMsg });
-      setError(errorMsg);
+      setError(err instanceof Error ? err.message : "Erro ao carregar dados");
     } finally {
       setLoading(false);
     }
@@ -132,18 +91,11 @@ function AcompanhamentoPage() {
 
     setSavingAvaliacao(true);
     try {
-      const result = await salvarAvaliacao(
-        orcamento.id,
-        orcamento.cliente_id,
-        orcamento.user_id,
-        rating,
-        comentario.trim()
-      );
+      const result = await salvarAvaliacaoPublica(orcamento.id, rating, comentario.trim());
 
       if (result.success) {
-        console.log("✅ Avaliação salva:", result.data);
         setAvaliacaoEnviada(true);
-        setAvaliacao(result.data);
+        setAvaliacao({ rating, comentario: comentario.trim() });
         alert("✅ Avaliação enviada com sucesso! Obrigado pelo feedback.");
       } else {
         console.error("❌ Erro ao enviar:", result.error);
@@ -297,98 +249,15 @@ function AcompanhamentoPage() {
 
         {/* SEÇÃO DE AVALIAÇÃO */}
         {os && statusOs === "concluida" && (
-          <div style={{
-            background: "#f0fdf4",
-            border: "2px solid #22c55e",
-            borderRadius: 8,
-            padding: 16,
-            marginTop: 24
-          }}>
-            <div style={{ fontSize: 12, color: "#64748b", marginBottom: 12, fontWeight: 600 }}>
-              AVALIE NOSSO SERVIÇO
-            </div>
-
-            {avaliacaoEnviada ? (
-              <div style={{ textAlign: "center", paddingTop: 16 }}>
-                <div style={{ fontSize: 32, marginBottom: 12 }}>✅</div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "#22c55e", marginBottom: 8 }}>
-                  Obrigado pela avaliação!
-                </div>
-                <div style={{ fontSize: 12, color: "#64748b" }}>
-                  Sua opinião é muito importante para melhorarmos.
-                </div>
-                <div style={{ fontSize: 12, fontWeight: 600, marginTop: 12, color: "#111" }}>
-                  Avaliação: {Array(avaliacao.rating).fill("⭐").join("")}
-                </div>
-                {avaliacao.comentario && (
-                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 8, fontStyle: "italic" }}>
-                    "{avaliacao.comentario}"
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div>
-                <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 12, color: "#64748b", marginBottom: 8 }}>
-                    Como foi o atendimento?
-                  </div>
-                  <div className="stars" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <span
-                        key={star}
-                        className={`star ${rating >= star ? "active" : ""}`}
-                        onClick={() => setRating(star)}
-                        style={{
-                          color: rating >= star ? "#fbbf24" : "#ddd",
-                        }}
-                      >
-                        ★
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 12, color: "#64748b", marginBottom: 8, fontWeight: 600 }}>
-                    Comentário (opcional)
-                  </div>
-                  <textarea
-                    value={comentario}
-                    onChange={(e) => setComentario(e.target.value)}
-                    placeholder="Conte-nos sua experiência..."
-                    style={{
-                      width: "100%",
-                      minHeight: 80,
-                      padding: 12,
-                      border: "1px solid #e2e8f0",
-                      borderRadius: 6,
-                      fontFamily: "inherit",
-                      fontSize: 12,
-                      resize: "vertical",
-                    }}
-                  />
-                </div>
-
-                <button
-                  onClick={handleEnviarAvaliacao}
-                  disabled={savingAvaliacao || rating === 0}
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: rating === 0 ? "#ddd" : "#22c55e",
-                    color: rating === 0 ? "#999" : "white",
-                    border: "none",
-                    borderRadius: 6,
-                    fontWeight: 600,
-                    cursor: rating === 0 ? "not-allowed" : "pointer",
-                    transition: "all 0.3s",
-                  }}
-                >
-                  {savingAvaliacao ? "Enviando..." : "✉️ Enviar Avaliação"}
-                </button>
-              </div>
-            )}
-          </div>
+          <AvaliacaoServico
+            enviada={avaliacaoEnviada ? avaliacao : null}
+            nota={rating}
+            onNota={setRating}
+            comentario={comentario}
+            onComentario={setComentario}
+            salvando={savingAvaliacao}
+            onEnviar={handleEnviarAvaliacao}
+          />
         )}
 
         {/* RESUMO DO ORÇAMENTO */}
