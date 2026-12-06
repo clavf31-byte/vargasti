@@ -8,6 +8,7 @@ import { PageHeader, StatCard, EmptyState, LoadingState, StatusBadge } from "@/c
 import { Search, Trash2, Banknote, CheckCircle2, X, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Janela } from "@/components/ui/janela";
+import { BotaoRecibo } from "@/components/crm/BotaoRecibo";
 import { createEvento } from "@/lib/api/agenda.functions";
 
 export const Route = createFileRoute("/crm/pagamentos")({
@@ -26,7 +27,14 @@ type Pagamento = {
   status: "pendente" | "pago" | "cancelado";
   agenda_evento_id?: string | null;
   cliente_nome?: string | null;
+  cliente_documento?: string | null;
 };
+
+/** Junta ao pagamento o nome e o documento do cliente (vêm do orçamento). */
+function comCliente(p: any): Pagamento {
+  const cliente = p.orcamentos?.clientes;
+  return { ...p, cliente_nome: cliente?.nome || p.referencia, cliente_documento: cliente?.cnpj_cpf };
+}
 
 function ResumoPagamento({ pag, rotuloValor }: { pag: Pagamento; rotuloValor: string }) {
   return (
@@ -161,13 +169,10 @@ function PagamentosPage() {
     if (!user) return;
     const { data } = await supabase
       .from("pagamentos")
-      .select("*, orcamentos(cliente_id, clientes(nome))")
+      .select("*, orcamentos(cliente_id, clientes(nome, cnpj_cpf))")
       .eq("user_id", user.id)
       .order("data_pagamento", { ascending: false });
-    setPagamentos((data as any[])?.map((p: any) => ({
-      ...p,
-      cliente_nome: p.orcamentos?.clientes?.nome || p.referencia,
-    })) || []);
+    setPagamentos((data as any[])?.map(comCliente) || []);
   };
 
   useEffect(() => {
@@ -422,6 +427,7 @@ function PagamentosPage() {
                             </button>
                           </>
                         )}
+                        <BotaoRecibo pag={pag} />
                         <button
                           onClick={() => handleDelete(pag.id)}
                           className="inline-flex items-center justify-center p-2 border border-destructive/30 text-destructive bg-destructive/5 rounded-lg hover:bg-destructive/15 transition-colors"

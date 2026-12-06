@@ -28,8 +28,10 @@ interface OrcamentoPDF {
   approval_url?: string;
 }
 
-const EMPRESA = {
+export const EMPRESA = {
   nome: "VargasTI",
+  responsavel: "Cláudio Vargas",
+  cidade: "Porto Alegre - RS",
   telefone: "(51) 99880-8343",
   email: "suporte.vargasti@gmail.com",
   cnpj: "63.790.122/0001-49",
