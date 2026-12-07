@@ -8,6 +8,7 @@ import { PageHeader, StatCard, EmptyState, LoadingState, StatusBadge } from "@/c
 import { Search, Trash2, Banknote, CheckCircle2, X, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Janela } from "@/components/ui/janela";
+import { BotaoPix } from "@/components/crm/BotaoPix";
 import { BotaoRecibo } from "@/components/crm/BotaoRecibo";
 import { createEvento } from "@/lib/api/agenda.functions";
 
@@ -427,6 +428,7 @@ function PagamentosPage() {
                             </button>
                           </>
                         )}
+                        <BotaoPix pag={pag} />
                         <BotaoRecibo pag={pag} />
                         <button
                           onClick={() => handleDelete(pag.id)}
