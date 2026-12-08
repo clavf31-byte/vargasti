@@ -17,10 +17,21 @@ interface Props {
   onAtualizada: (nova: AvaliacaoLinha) => void;
 }
 
-/** Estrela da linha: só aparece quando o cliente já avaliou. Abre a janela da avaliação. */
+function SemAvaliacao() {
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-border text-muted-foreground/50 rounded-lg"
+      title="Sem avaliação ainda"
+    >
+      <Star className="size-3" />
+    </span>
+  );
+}
+
+/** Estrela da linha: amarela com a nota quando o cliente já avaliou (abre a janela); cinza quando ainda não avaliou. */
 export function BotaoAvaliacao({ avaliacao, nomeCliente, onAtualizada }: Props) {
   const [aberta, setAberta] = useState(false);
-  if (!avaliacao) return null;
+  if (!avaliacao) return <SemAvaliacao />;
   return (
     <>
       <button

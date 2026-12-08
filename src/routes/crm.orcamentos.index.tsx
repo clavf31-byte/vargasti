@@ -136,8 +136,8 @@ function OrcamentosPage() {
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr className="border-b-2 border-border">
-                      {["Número", "Cliente", "Status", "Valor", "Data", "Ações"].map((h, i) => (
-                        <th key={h} className={`px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider ${i === 5 ? "text-center" : "text-left"}`}>{h}</th>
+                      {["Número", "Cliente", "Status", "Valor", "Data", "Avaliação", "Ações"].map((h, i) => (
+                        <th key={h} className={`px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider ${i >= 5 ? "text-center" : "text-left"}`}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -155,6 +155,13 @@ function OrcamentosPage() {
                         <td className="px-4 py-3 text-muted-foreground">
                           {new Date(o.data_criacao).toLocaleDateString("pt-BR")}
                         </td>
+                        <td className="px-4 py-3 text-center">
+                          <BotaoAvaliacao
+                            avaliacao={avaliacoes[o.id]}
+                            nomeCliente={o.clientes?.nome}
+                            onAtualizada={(nova) => setAvaliacoes((prev) => ({ ...prev, [o.id]: nova }))}
+                          />
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-center gap-2">
                             <button
@@ -163,11 +170,6 @@ function OrcamentosPage() {
                             >
                               <Eye className="size-3" /> Ver
                             </button>
-                            <BotaoAvaliacao
-                              avaliacao={avaliacoes[o.id]}
-                              nomeCliente={o.clientes?.nome}
-                              onAtualizada={(nova) => setAvaliacoes((prev) => ({ ...prev, [o.id]: nova }))}
-                            />
                             <button
                               onClick={() => setOrcamentoCompartilhandoId(o.id)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-info/30 text-info bg-info/10 rounded-lg hover:bg-info/20 transition-colors"
