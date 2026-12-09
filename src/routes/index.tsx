@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.vargasti.com.br/" },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/907a6cd1-2920-45bb-920b-ce91e86e32a2/id-preview-d9c14fc2--7986ff08-8133-4212-8727-07856cd99021.lovable.app-1780923585782.png" },
+      { property: "og:image", content: "https://www.vargasti.com.br/og/vargasti.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "VargasTI — Suporte que transforma." },
       { name: "twitter:description", content: "VargasTI: suporte de TI para empresas, conserto de computadores e notebooks e criação de sites e aplicativos. Atendemos em Porto Alegre e região." },
