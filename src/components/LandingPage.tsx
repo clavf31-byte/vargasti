@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Building2, Globe, HeartHandshake, Laptop, Leaf, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Building2, Globe, HeartHandshake, Laptop, Leaf, Map, ShieldCheck, Sparkles } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { BotaoLink, BotaoWhats, CtaFinal, IconeCaixa, Secao, TituloSecao } from "@/components/site/blocos";
 import { CARTAO, CONTAINER } from "@/components/site/constantes";
 import { AvaliacoesHome } from "@/components/site/AvaliacoesHome";
 import { SiteShell } from "@/components/site/SiteShell";
 
-const PORTAS: { to: string; icon: LucideIcon; para: string; titulo: string; texto: string; ver: string }[] = [
+const PORTAS: { to: string; icon: LucideIcon; para: string; titulo: string; texto: string; ver: string; novo?: boolean }[] = [
   {
     to: "/suporte-ti",
     icon: Building2,
@@ -32,6 +32,15 @@ const PORTAS: { to: string; icon: LucideIcon; para: string; titulo: string; text
     texto: "Site institucional, sistema web e aplicativo sob medida, mais manutenção e evolução depois de no ar.",
     ver: "Ver o que fazemos",
   },
+  {
+    to: "/mapa-de-processos",
+    icon: Map,
+    para: "Para empresas e escolas",
+    titulo: "Mapa de Processos",
+    texto: "Cada rotina da sua empresa descrita passo a passo, revisada e sempre atualizada. 15 dias de teste grátis.",
+    ver: "Conhecer o mapa",
+    novo: true,
+  },
 ];
 
 const CLIENTES = ["INTERATIVE TECNOLOGIA", "FERRARI ADVOCACIA"];
@@ -43,12 +52,15 @@ const PILARES = [
   { icon: ShieldCheck, titulo: "Segurança Garantida", texto: "Ambiente seguro e dados sempre protegidos." },
 ];
 
-function Porta({ to, icon, para, titulo, texto, ver }: (typeof PORTAS)[number]) {
+function Porta({ to, icon, para, titulo, texto, ver, novo }: (typeof PORTAS)[number]) {
   return (
-    <Link to={to} className={`${CARTAO} group flex flex-col p-6 hover:border-cyan-400/40 hover:-translate-y-1 transition-all`}>
+    <Link to={to} className={`${CARTAO} group flex flex-col p-6 hover:border-cyan-400/40 hover:-translate-y-1 transition-all ${novo ? "border-emerald-400/30" : ""}`}>
       <IconeCaixa icon={icon} tamanho={26} />
       <p className="mt-5 mb-1 text-[10px] font-extrabold tracking-[0.14em] uppercase text-emerald-300">{para}</p>
-      <h3 className="text-xl font-bold text-white mb-2">{titulo}</h3>
+      <h3 className="text-xl font-bold text-white mb-2">
+        {titulo}
+        {novo && <span className="ml-2 align-middle rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">Novo</span>}
+      </h3>
       <p className="flex-1 text-[13px] text-slate-400 leading-relaxed mb-4">{texto}</p>
       <span className="inline-flex items-center gap-1 text-sm font-bold text-cyan-300">
         {ver} <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform" />
@@ -106,7 +118,7 @@ export function LandingPage({ scrollTo }: { scrollTo?: string } = {}) {
 
       <Secao id="solucoes">
         <TituloSecao eyebrow="Como podemos ajudar" titulo="Escolha o que você precisa" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {PORTAS.map((p) => (
             <Porta key={p.to} {...p} />
           ))}

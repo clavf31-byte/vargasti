@@ -174,7 +174,7 @@ function AuthGuard() {
     if (loading) return;
     const isAppHost = typeof window !== "undefined" && window.location.hostname === "app.vargasti.com.br";
     const isLandingRoute = pathname === "/";
-    const MARKETING = ["/solucoes", "/plataforma", "/clientes", "/sobre", "/contato", "/suporte-ti", "/computadores", "/sites-e-apps"];
+    const MARKETING = ["/solucoes", "/plataforma", "/clientes", "/sobre", "/contato", "/suporte-ti", "/computadores", "/sites-e-apps", "/mapa-de-processos"];
     const isMarketing = MARKETING.includes(pathname) || pathname === "/blog" || pathname.startsWith("/blog/");
     const isPublic =
       (!isAppHost && (isLandingRoute || isMarketing)) ||

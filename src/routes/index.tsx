@@ -55,6 +55,7 @@ export const Route = createFileRoute("/")({
           "Backup e Segurança de Dados",
           "Conserto de Notebooks e Computadores",
           "Criação de Sites e Aplicativos",
+          "Mapa de Processos (documentação e revisão de rotinas)",
         ],
         "address": {
           "@type": "PostalAddress",

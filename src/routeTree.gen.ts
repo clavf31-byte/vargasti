@@ -23,6 +23,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DebugUserIdRouteImport } from './routes/debug-user-id'
 import { Route as FerramentasRouteImport } from './routes/ferramentas'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MapaDeProcessosRouteImport } from './routes/mapa-de-processos'
 import { Route as PlataformaRouteImport } from './routes/plataforma'
 import { Route as ProjetosRouteImport } from './routes/projetos'
 import { Route as SitesEAppsRouteImport } from './routes/sites-e-apps'
@@ -152,6 +153,11 @@ const FerramentasRoute = FerramentasRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapaDeProcessosRoute = MapaDeProcessosRouteImport.update({
+  id: '/mapa-de-processos',
+  path: '/mapa-de-processos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlataformaRoute = PlataformaRouteImport.update({
@@ -474,6 +480,7 @@ export interface FileRoutesByFullPath {
   '/debug-user-id': typeof DebugUserIdRoute
   '/ferramentas': typeof FerramentasRouteWithChildren
   '/login': typeof LoginRoute
+  '/mapa-de-processos': typeof MapaDeProcessosRoute
   '/plataforma': typeof PlataformaRoute
   '/projetos': typeof ProjetosRoute
   '/sites-e-apps': typeof SitesEAppsRoute
@@ -547,6 +554,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/debug-user-id': typeof DebugUserIdRoute
   '/login': typeof LoginRoute
+  '/mapa-de-processos': typeof MapaDeProcessosRoute
   '/plataforma': typeof PlataformaRoute
   '/projetos': typeof ProjetosRoute
   '/sites-e-apps': typeof SitesEAppsRoute
@@ -619,6 +627,7 @@ export interface FileRoutesById {
   '/debug-user-id': typeof DebugUserIdRoute
   '/ferramentas': typeof FerramentasRouteWithChildren
   '/login': typeof LoginRoute
+  '/mapa-de-processos': typeof MapaDeProcessosRoute
   '/plataforma': typeof PlataformaRoute
   '/projetos': typeof ProjetosRoute
   '/sites-e-apps': typeof SitesEAppsRoute
@@ -697,6 +706,7 @@ export interface FileRouteTypes {
     | '/debug-user-id'
     | '/ferramentas'
     | '/login'
+    | '/mapa-de-processos'
     | '/plataforma'
     | '/projetos'
     | '/sites-e-apps'
@@ -770,6 +780,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/debug-user-id'
     | '/login'
+    | '/mapa-de-processos'
     | '/plataforma'
     | '/projetos'
     | '/sites-e-apps'
@@ -841,6 +852,7 @@ export interface FileRouteTypes {
     | '/debug-user-id'
     | '/ferramentas'
     | '/login'
+    | '/mapa-de-processos'
     | '/plataforma'
     | '/projetos'
     | '/sites-e-apps'
@@ -918,6 +930,7 @@ export interface RootRouteChildren {
   DebugUserIdRoute: typeof DebugUserIdRoute
   FerramentasRoute: typeof FerramentasRouteWithChildren
   LoginRoute: typeof LoginRoute
+  MapaDeProcessosRoute: typeof MapaDeProcessosRoute
   PlataformaRoute: typeof PlataformaRoute
   ProjetosRoute: typeof ProjetosRoute
   SitesEAppsRoute: typeof SitesEAppsRoute
@@ -1040,6 +1053,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mapa-de-processos': {
+      id: '/mapa-de-processos'
+      path: '/mapa-de-processos'
+      fullPath: '/mapa-de-processos'
+      preLoaderRoute: typeof MapaDeProcessosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plataforma': {
@@ -1639,6 +1659,7 @@ const rootRouteChildren: RootRouteChildren = {
   DebugUserIdRoute: DebugUserIdRoute,
   FerramentasRoute: FerramentasRouteWithChildren,
   LoginRoute: LoginRoute,
+  MapaDeProcessosRoute: MapaDeProcessosRoute,
   PlataformaRoute: PlataformaRoute,
   ProjetosRoute: ProjetosRoute,
   SitesEAppsRoute: SitesEAppsRoute,
