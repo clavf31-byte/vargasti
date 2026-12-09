@@ -4,6 +4,7 @@ import { ArrowRight, Building2, Globe, HeartHandshake, Laptop, Leaf, Map, Shield
 import type { LucideIcon } from "lucide-react";
 import { BotaoLink, BotaoWhats, CtaFinal, IconeCaixa, Secao, TituloSecao } from "@/components/site/blocos";
 import { CARTAO, CONTAINER } from "@/components/site/constantes";
+import { tituloSite } from "@/lib/titulo";
 import { AvaliacoesHome } from "@/components/site/AvaliacoesHome";
 import { SiteShell } from "@/components/site/SiteShell";
 
@@ -58,7 +59,7 @@ function Porta({ to, icon, para, titulo, texto, ver, novo }: (typeof PORTAS)[num
       <IconeCaixa icon={icon} tamanho={26} />
       <p className="mt-5 mb-1 text-[10px] font-extrabold tracking-[0.14em] uppercase text-emerald-300">{para}</p>
       <h3 className="text-xl font-bold text-white mb-2">
-        {titulo}
+        {tituloSite(titulo)}
         {novo && <span className="ml-2 align-middle rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">Novo</span>}
       </h3>
       <p className="flex-1 text-[13px] text-slate-400 leading-relaxed mb-4">{texto}</p>
@@ -88,10 +89,10 @@ function Hero() {
         <p className="text-[11px] sm:text-xs font-semibold tracking-[0.32em] text-cyan-300 uppercase">Soluções que conectam</p>
         <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black leading-[0.98] tracking-tight">
           <span className="text-white">Tecnologia que</span>{" "}
-          <span className="bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-500 bg-clip-text text-transparent">resolve,</span>
+          <span className="bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-500 bg-clip-text text-transparent">Resolve,</span>
           <br />
-          <span className="text-white">do computador ao</span>{" "}
-          <span className="bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-500 bg-clip-text text-transparent">site.</span>
+          <span className="text-white">Do Computador ao</span>{" "}
+          <span className="bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-500 bg-clip-text text-transparent">Site.</span>
         </h1>
         <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
           Suporte de TI para empresas, conserto de computadores e notebooks e criação de sites e aplicativos, em Porto Alegre e região.

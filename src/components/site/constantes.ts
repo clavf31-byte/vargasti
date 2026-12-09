@@ -8,10 +8,10 @@ export function whatsappCom(texto: string) {
 
 export const MENU = [
   { to: "/", label: "Início", hash: undefined },
-  { to: "/suporte-ti", label: "Suporte de TI", hash: undefined },
+  { to: "/suporte-ti", label: "Suporte", hash: undefined },
   { to: "/computadores", label: "Computadores", hash: undefined },
-  { to: "/sites-e-apps", label: "Sites e Apps", hash: undefined },
-  { to: "/mapa-de-processos", label: "Mapa de Processos", hash: undefined },
+  { to: "/sites-e-apps", label: "Sites", hash: undefined },
+  { to: "/mapa-de-processos", label: "Processos", hash: undefined },
   { to: "/", label: "Clientes", hash: "clientes" },
   { to: "/contato", label: "Contato", hash: undefined },
 ] as const;

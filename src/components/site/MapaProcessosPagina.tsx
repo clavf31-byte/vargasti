@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { BotaoWhats, CartaoServico, CtaFinal, Migalhas, Secao, TituloSecao, Topo } from "./blocos";
+import { FluxoIlustrativo } from "./FluxoIlustrativo";
 import { SiteShell } from "./SiteShell";
 
 const PEDIDO_TESTE = "Olá! Quero testar o Mapa de Processos por 15 dias na minha empresa.";
@@ -85,6 +86,7 @@ export function MapaProcessosPagina() {
     <SiteShell>
       <Migalhas atual="Mapa de Processos" />
       <Topo
+        lateral={<FluxoIlustrativo />}
         eyebrow="Mapa de Processos"
         linhas={["Todo mundo sabendo", "como as coisas se fazem."]}
         texto="Descreva as rotinas da sua empresa passo a passo, com revisão e aprovação, num lugar que toda a equipe consulta. Sem planilha e sem “pergunta pro fulano”."
@@ -96,7 +98,15 @@ export function MapaProcessosPagina() {
       </Topo>
 
       <Secao id="o-que-resolve">
-        <TituloSecao eyebrow="O que resolve" titulo="Do “só ele sabe” para o “está registrado”" />
+        <TituloSecao
+          eyebrow="O que resolve"
+          titulo={
+            <>
+              Do <span className="text-rose-400">“Só Ele Sabe”</span> para o{" "}
+              <span className="text-emerald-400">“Está Registrado”</span>
+            </>
+          }
+        />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {RESOLVE.map((r) => (
             <CartaoServico key={r.titulo} icon={r.icon} titulo={r.titulo} texto={r.texto} />
@@ -119,7 +129,7 @@ export function MapaProcessosPagina() {
       </Secao>
 
       <Secao id="para-quem">
-        <TituloSecao eyebrow="Para quem é" titulo="Já vem com os setores do seu tipo de negócio" />
+        <TituloSecao eyebrow="Para quem é" titulo="Já vem com os setores do seu negócio" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {PARA_QUEM.map((q) => (
             <CartaoServico key={q.titulo} icon={q.icon} titulo={q.titulo} texto={q.texto} />
