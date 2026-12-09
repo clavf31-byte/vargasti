@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { tituloSite } from "@/lib/titulo";
 import { CARTAO, CONTAINER, whatsappCom } from "./constantes";
 
 const CAIXA_ICONE =
@@ -15,11 +16,12 @@ export function Secao({ id, children }: { id?: string; children: ReactNode }) {
   );
 }
 
-export function TituloSecao({ eyebrow, titulo, texto }: { eyebrow: string; titulo: string; texto?: string }) {
+/** "titulo" em texto ganha as iniciais maiúsculas sozinho; com partes coloridas, vem já pronto. */
+export function TituloSecao({ eyebrow, titulo, texto }: { eyebrow: string; titulo: ReactNode; texto?: string }) {
   return (
     <div className="text-center mb-9">
       <p className="text-[11px] font-bold tracking-[0.28em] text-cyan-300 uppercase mb-3">{eyebrow}</p>
-      <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{titulo}</h2>
+      <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{typeof titulo === "string" ? tituloSite(titulo) : titulo}</h2>
       {texto && <p className="mt-3 text-slate-400 text-sm max-w-xl mx-auto">{texto}</p>}
     </div>
   );
@@ -45,7 +47,7 @@ export function CartaoServico({ icon, titulo, texto, dica }: { icon: LucideIcon;
   return (
     <div className={`${CARTAO} p-5 hover:border-cyan-400/30 transition-colors`}>
       <IconeCaixa icon={icon} />
-      <h3 className="mt-4 mb-1.5 text-base font-bold text-white">{titulo}</h3>
+      <h3 className="mt-4 mb-1.5 text-base font-bold text-white">{tituloSite(titulo)}</h3>
       <p className="text-[13px] text-slate-400 leading-relaxed">{texto}</p>
       {dica && <p className="mt-3 text-[11px] text-cyan-300/90">{dica}</p>}
     </div>
@@ -76,18 +78,45 @@ export function BotaoLink({ to, texto }: { to: string; texto: string }) {
   );
 }
 
-export function Topo({ eyebrow, linhas, texto, children }: { eyebrow: string; linhas: [string, string]; texto: string; children?: ReactNode }) {
+export function Topo({
+  eyebrow,
+  linhas,
+  texto,
+  children,
+  lateral,
+}: {
+  eyebrow: string;
+  linhas: [string, string];
+  texto: string;
+  children?: ReactNode;
+  /** Desenho ao lado do texto (no celular vai para baixo). */
+  lateral?: ReactNode;
+}) {
+  // Com desenho ao lado, o título tem metade da largura: letra um pouco menor.
+  const tamanho = lateral ? "text-4xl sm:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl";
+  const coluna = (
+    <div className="space-y-6">
+      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.32em] text-cyan-300 uppercase">{eyebrow}</p>
+      <h1 className={`${tamanho} font-black leading-[1.06] tracking-tight`}>
+        <span className="text-white">{tituloSite(linhas[0])}</span>
+        <br />
+        <span className="bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-500 bg-clip-text text-transparent">{tituloSite(linhas[1])}</span>
+      </h1>
+      <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">{texto}</p>
+      {children}
+    </div>
+  );
   return (
     <section className="relative">
-      <div className={`${CONTAINER} pt-10 lg:pt-14 pb-6 space-y-6`}>
-        <p className="text-[11px] sm:text-xs font-semibold tracking-[0.32em] text-cyan-300 uppercase">{eyebrow}</p>
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.02] tracking-tight">
-          <span className="text-white">{linhas[0]}</span>
-          <br />
-          <span className="bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-500 bg-clip-text text-transparent">{linhas[1]}</span>
-        </h1>
-        <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">{texto}</p>
-        {children}
+      <div className={`${CONTAINER} pt-10 lg:pt-14 pb-6`}>
+        {lateral ? (
+          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-10 items-center">
+            {coluna}
+            {lateral}
+          </div>
+        ) : (
+          coluna
+        )}
       </div>
     </section>
   );
@@ -97,7 +126,7 @@ export function CtaFinal({ id, titulo, texto, botao, mensagem }: { id?: string; 
   return (
     <Secao id={id}>
       <div className="rounded-3xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/[0.09] to-emerald-500/[0.05] p-8 sm:p-10 text-center">
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white">{titulo}</h2>
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white">{tituloSite(titulo)}</h2>
         <p className="mt-2 mb-6 text-slate-300 text-sm">{texto}</p>
         <BotaoWhats texto={botao} mensagem={mensagem} />
       </div>

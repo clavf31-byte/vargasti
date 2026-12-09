@@ -36,7 +36,7 @@ function Acompanhamento() {
   return (
     <div className={`${CARTAO} p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-8 items-center`}>
       <div>
-        <h3 className="text-xl font-bold text-white mb-2">Acompanhe pelo celular</h3>
+        <h3 className="text-xl font-bold text-white mb-2">Acompanhe pelo Celular</h3>
         <p className="text-sm text-slate-400 mb-4">
           Você recebe um link para ver em que etapa está o seu equipamento. Ao final, avalia o atendimento no mesmo link.
         </p>
@@ -68,7 +68,7 @@ function Revisados() {
       <div className="flex gap-4 items-start">
         <IconeCaixa icon={Laptop} />
         <div>
-          <h3 className="text-lg font-bold text-white">Equipamentos revisados à venda</h3>
+          <h3 className="text-lg font-bold text-white">Equipamentos Revisados à Venda</h3>
           <p className="mt-1 text-sm text-slate-400 max-w-xl">
             Trabalhamos apenas com equipamentos revisados. As opções mudam toda semana, então o melhor jeito de ver o que está disponível é pelo WhatsApp.
           </p>
