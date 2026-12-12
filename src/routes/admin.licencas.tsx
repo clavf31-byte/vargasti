@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Copy, KeyRound, RefreshCw } from "lucide-react";
+import { Copy, KeyRound, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { ClienteFormInline } from "@/components/crm/ClienteFormInline";
 import { Btn, EmptyState, LoadingState, PageHeader } from "@/components/shared";
 import { Janela } from "@/components/ui/janela";
 import client from "@/config/client";
@@ -426,6 +427,7 @@ function LiberarJanela({
   const [clienteId, setClienteId] = useState("");
   const [plano, setPlano] = useState<Plano>("monthly");
   const [data, setData] = useState("");
+  const [cadastrando, setCadastrando] = useState(false);
   const renovando = licenca.status === "active";
 
   useEffect(() => {
@@ -442,6 +444,22 @@ function LiberarJanela({
 
   const escolhido = clientes.find((c) => c.id === clienteId);
   const pronto = (!!escolhido || !!licenca.client_id) && (plano !== "custom" || !!data);
+
+  if (cadastrando && user) {
+    return (
+      <Janela titulo="Novo cliente" subtitulo={licenca.hostname} alterado onFechar={onFechar}>
+        <ClienteFormInline
+          userId={user.id}
+          isOpen
+          onClose={() => setCadastrando(false)}
+          onSuccess={(novo) => {
+            setClientes((lista) => [...lista, novo].sort((a, b) => a.nome.localeCompare(b.nome)));
+            setClienteId(novo.id);
+          }}
+        />
+      </Janela>
+    );
+  }
 
   return (
     <Janela
@@ -487,6 +505,16 @@ function LiberarJanela({
           ))}
         </select>
       </label>
+
+      <Btn
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="mt-2"
+        onClick={() => setCadastrando(true)}
+      >
+        <Plus className="size-4" /> Novo cliente
+      </Btn>
 
       <p className="mt-4 text-xs text-muted-foreground">Plano</p>
       <div className="mt-1.5 flex flex-wrap gap-2">
