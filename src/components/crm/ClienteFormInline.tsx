@@ -5,7 +5,8 @@ import { X } from "lucide-react";
 
 interface ClienteFormInlineProps {
   userId: string;
-  onSuccess: () => void;
+  /** Recebe o cliente recém-criado, para quem precisa já selecioná-lo. */
+  onSuccess: (cliente: { id: string; nome: string }) => void;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -38,11 +39,15 @@ export function ClienteFormInline({ userId, onSuccess, isOpen, onClose }: Client
     setLoading(true);
     setError(null);
     try {
-      const { error: insertError } = await supabase.from("clientes").insert([{ ...formData, user_id: userId }]);
+      const { data: criado, error: insertError } = await supabase
+        .from("clientes")
+        .insert([{ ...formData, user_id: userId }])
+        .select("id, nome")
+        .single();
       if (insertError) throw insertError;
       setFormData({ nome: "", contato: "", email: "", telefone: "", celular: "", cnpj_cpf: "", endereco: "", cidade: "", estado: "", cep: "" });
       setTags([]);
-      onSuccess();
+      onSuccess(criado);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao criar cliente");
