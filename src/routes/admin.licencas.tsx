@@ -55,22 +55,229 @@ type Aberta =
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : "Não consegui concluir.");
 
-function Situacao({ l }: { l: Licenca }) {
+function situacao(l: Licenca): [string, string] {
+  if (l.status === "pending") return ["aguardando", "text-warning"];
+  if (l.status === "blocked") return ["bloqueada", "text-destructive"];
+  if (l.expired) return ["vencida", "text-destructive"];
+  if (!venceLogo(l)) return ["ativa", "text-brand"];
   const dias = diasRestantes(l);
-  const [texto, cor] =
-    l.status === "pending"
-      ? ["aguardando", "text-warning"]
-      : l.status === "blocked"
-        ? ["bloqueada", "text-destructive"]
-        : l.expired
-          ? ["vencida", "text-destructive"]
-          : venceLogo(l)
-            ? [dias === 0 ? "vence hoje" : `vence em ${dias} dia(s)`, "text-warning"]
-            : ["ativa", "text-brand"];
+  return [dias === 0 ? "vence hoje" : `vence em ${dias} dia(s)`, "text-warning"];
+}
+
+function Situacao({ l }: { l: Licenca }) {
+  const [texto, cor] = situacao(l);
   return (
     <span className={`rounded-full border border-current px-2.5 py-0.5 text-xs ${cor}`}>
       {texto}
     </span>
+  );
+}
+
+function validade(l: Licenca) {
+  if (l.valid_until) return new Date(l.valid_until).toLocaleDateString("pt-BR");
+  return l.plan === "internal" ? "não vence" : "—";
+}
+
+const ultimoAcesso = (l: Licenca) =>
+  l.seen_at
+    ? new Date(l.seen_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+    : "—";
+
+type Acoes = {
+  ocupado: boolean;
+  onAbrir: (a: Aberta) => void;
+  onCodigo: (l: Licenca) => void;
+  onDesbloquear: (l: Licenca) => void;
+};
+
+function AcoesDaLicenca({ l, ocupado, onAbrir, onCodigo, onDesbloquear }: Acoes & { l: Licenca }) {
+  if (l.status === "pending") {
+    return (
+      <Btn size="sm" onClick={() => onAbrir({ tipo: "liberar", licenca: l })}>
+        Liberar
+      </Btn>
+    );
+  }
+  if (l.status === "blocked") {
+    return (
+      <Btn size="sm" variant="secondary" disabled={ocupado} onClick={() => onDesbloquear(l)}>
+        Desbloquear
+      </Btn>
+    );
+  }
+  return (
+    <>
+      {!l.expired && (
+        <Btn size="sm" variant="secondary" disabled={ocupado} onClick={() => onCodigo(l)}>
+          Gerar código
+        </Btn>
+      )}
+      <Btn size="sm" variant="secondary" onClick={() => onAbrir({ tipo: "liberar", licenca: l })}>
+        Renovar
+      </Btn>
+      <Btn
+        size="sm"
+        variant="ghost"
+        className="text-destructive"
+        onClick={() => onAbrir({ tipo: "bloquear", licenca: l })}
+      >
+        Bloquear
+      </Btn>
+    </>
+  );
+}
+
+const COLUNAS = [
+  "Cliente",
+  "Computador",
+  "Plano",
+  "Validade",
+  "Último acesso",
+  "Versão",
+  "Situação",
+  "",
+];
+
+function LinhaLicenca({ l, ...acoes }: Acoes & { l: Licenca }) {
+  return (
+    <tr className="border-b border-border last:border-0 [&>td]:whitespace-nowrap [&>td]:px-3 [&>td]:py-2.5">
+      <td>{l.client_name || <span className="text-muted-foreground">sem cliente</span>}</td>
+      <td title={l.machine_id}>{l.hostname || "—"}</td>
+      <td>{l.plan === "pending" ? "—" : PLANOS[l.plan]}</td>
+      <td>{validade(l)}</td>
+      <td className="text-muted-foreground">{ultimoAcesso(l)}</td>
+      <td className="text-muted-foreground">{l.app_version || "—"}</td>
+      <td>
+        <Situacao l={l} />
+      </td>
+      <td>
+        <div className="flex justify-end gap-2">
+          <AcoesDaLicenca l={l} {...acoes} />
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function TabelaLicencas({
+  licencas,
+  filtrando,
+  ...acoes
+}: Acoes & { licencas: Licenca[] | null; filtrando: boolean }) {
+  if (licencas === null) return <LoadingState />;
+  if (!licencas.length) {
+    return (
+      <EmptyState
+        icon={KeyRound}
+        title={filtrando ? "Nada neste filtro" : "Nenhuma licença ainda"}
+        subtitle="O pedido aparece aqui quando o programa é aberto pela primeira vez num computador."
+      />
+    );
+  }
+  return (
+    <div className="card-graphite overflow-x-auto p-2">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border text-left text-xs text-muted-foreground">
+            {COLUNAS.map((t) => (
+              <th key={t} className="whitespace-nowrap px-3 py-2 font-semibold">
+                {t}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {licencas.map((l) => (
+            <LinhaLicenca key={l.id} l={l} {...acoes} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type Executar = (acao: () => Promise<unknown>, sucesso: string) => Promise<void>;
+
+function JanelaAberta({
+  aberta,
+  ocupado,
+  executar,
+  onFechar,
+}: {
+  aberta: Aberta;
+  ocupado: boolean;
+  executar: Executar;
+  onFechar: () => void;
+}) {
+  const { licenca } = aberta;
+  if (aberta.tipo === "liberar") {
+    return (
+      <LiberarJanela
+        licenca={licenca}
+        ocupado={ocupado}
+        onFechar={onFechar}
+        onConfirmar={(dados) =>
+          void executar(() => liberarLicenca({ data: dados }), "Licença liberada.")
+        }
+      />
+    );
+  }
+  if (aberta.tipo === "bloquear") {
+    const bloquear = () =>
+      void executar(
+        () => bloquearLicenca({ data: { license_id: licenca.id, bloquear: true } }),
+        "Licença bloqueada.",
+      );
+    return (
+      <Janela
+        titulo="Bloquear esta licença?"
+        subtitulo={`${licenca.client_name} · ${licenca.hostname}`}
+        tamanho="pequena"
+        onFechar={onFechar}
+        rodape={
+          <>
+            <Btn variant="secondary" onClick={onFechar}>
+              Cancelar
+            </Btn>
+            <Btn
+              variant="secondary"
+              className="text-destructive"
+              disabled={ocupado}
+              onClick={bloquear}
+            >
+              Bloquear
+            </Btn>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          O programa passa a permitir só consulta e não abre de novo. Os dados continuam no
+          computador.
+        </p>
+      </Janela>
+    );
+  }
+  const copiar = () =>
+    void navigator.clipboard.writeText(aberta.codigo).then(() => toast.success("Código copiado."));
+  return (
+    <Janela
+      titulo="Código de liberação"
+      subtitulo={`${licenca.client_name} · ${licenca.hostname}`}
+      tamanho="pequena"
+      onFechar={onFechar}
+      rodape={
+        <Btn variant="secondary" onClick={copiar}>
+          <Copy className="size-4" /> Copiar
+        </Btn>
+      }
+    >
+      <p className="text-center font-mono text-4xl font-bold tracking-[0.2em] text-brand">
+        {aberta.codigo}
+      </p>
+      <p className="mt-4 text-sm text-muted-foreground">
+        Cria o primeiro administrador ou recupera a senha. Vale por 30 minutos e uma única vez.
+      </p>
+    </Janela>
   );
 }
 
@@ -169,199 +376,28 @@ function LicencasPage() {
           ))}
         </div>
 
-        {licencas === null ? (
-          <LoadingState />
-        ) : !visiveis.length ? (
-          <EmptyState
-            icon={KeyRound}
-            title={filtro ? "Nada neste filtro" : "Nenhuma licença ainda"}
-            subtitle="O pedido aparece aqui quando o programa é aberto pela primeira vez num computador."
-          />
-        ) : (
-          <div className="card-graphite overflow-x-auto p-2">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  {[
-                    "Cliente",
-                    "Computador",
-                    "Plano",
-                    "Validade",
-                    "Último acesso",
-                    "Versão",
-                    "Situação",
-                    "",
-                  ].map((t) => (
-                    <th key={t} className="whitespace-nowrap px-3 py-2 font-semibold">
-                      {t}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visiveis.map((l) => (
-                  <tr
-                    key={l.id}
-                    className="border-b border-border last:border-0 [&>td]:whitespace-nowrap [&>td]:px-3 [&>td]:py-2.5"
-                  >
-                    <td>
-                      {l.client_name || <span className="text-muted-foreground">sem cliente</span>}
-                    </td>
-                    <td title={l.machine_id}>{l.hostname || "—"}</td>
-                    <td>{l.plan === "pending" ? "—" : PLANOS[l.plan]}</td>
-                    <td>
-                      {l.valid_until
-                        ? new Date(l.valid_until).toLocaleDateString("pt-BR")
-                        : l.plan === "internal"
-                          ? "não vence"
-                          : "—"}
-                    </td>
-                    <td className="text-muted-foreground">
-                      {l.seen_at
-                        ? new Date(l.seen_at).toLocaleString("pt-BR", {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          })
-                        : "—"}
-                    </td>
-                    <td className="text-muted-foreground">{l.app_version || "—"}</td>
-                    <td>
-                      <Situacao l={l} />
-                    </td>
-                    <td>
-                      <div className="flex justify-end gap-2">
-                        {l.status === "pending" && (
-                          <Btn size="sm" onClick={() => setAberta({ tipo: "liberar", licenca: l })}>
-                            Liberar
-                          </Btn>
-                        )}
-                        {l.status === "blocked" && (
-                          <Btn
-                            size="sm"
-                            variant="secondary"
-                            disabled={ocupado}
-                            onClick={() =>
-                              void executar(
-                                () =>
-                                  bloquearLicenca({ data: { license_id: l.id, bloquear: false } }),
-                                "Licença desbloqueada.",
-                              )
-                            }
-                          >
-                            Desbloquear
-                          </Btn>
-                        )}
-                        {l.status === "active" && (
-                          <>
-                            {!l.expired && (
-                              <Btn
-                                size="sm"
-                                variant="secondary"
-                                disabled={ocupado}
-                                onClick={() => void codigo(l)}
-                              >
-                                Gerar código
-                              </Btn>
-                            )}
-                            <Btn
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => setAberta({ tipo: "liberar", licenca: l })}
-                            >
-                              Renovar
-                            </Btn>
-                            <Btn
-                              size="sm"
-                              variant="ghost"
-                              className="text-destructive"
-                              onClick={() => setAberta({ tipo: "bloquear", licenca: l })}
-                            >
-                              Bloquear
-                            </Btn>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {aberta?.tipo === "liberar" && (
-        <LiberarJanela
-          licenca={aberta.licenca}
+        <TabelaLicencas
+          licencas={licencas === null ? null : visiveis}
+          filtrando={filtro !== null}
           ocupado={ocupado}
-          onFechar={() => setAberta(null)}
-          onConfirmar={(dados) =>
-            void executar(() => liberarLicenca({ data: dados }), "Licença liberada.")
+          onAbrir={setAberta}
+          onCodigo={(l) => void codigo(l)}
+          onDesbloquear={(l) =>
+            void executar(
+              () => bloquearLicenca({ data: { license_id: l.id, bloquear: false } }),
+              "Licença desbloqueada.",
+            )
           }
         />
-      )}
+      </div>
 
-      {aberta?.tipo === "bloquear" && (
-        <Janela
-          titulo="Bloquear esta licença?"
-          subtitulo={`${aberta.licenca.client_name} · ${aberta.licenca.hostname}`}
-          tamanho="pequena"
+      {aberta && (
+        <JanelaAberta
+          aberta={aberta}
+          ocupado={ocupado}
+          executar={executar}
           onFechar={() => setAberta(null)}
-          rodape={
-            <>
-              <Btn variant="secondary" onClick={() => setAberta(null)}>
-                Cancelar
-              </Btn>
-              <Btn
-                variant="secondary"
-                className="text-destructive"
-                disabled={ocupado}
-                onClick={() =>
-                  void executar(
-                    () =>
-                      bloquearLicenca({ data: { license_id: aberta.licenca.id, bloquear: true } }),
-                    "Licença bloqueada.",
-                  )
-                }
-              >
-                Bloquear
-              </Btn>
-            </>
-          }
-        >
-          <p className="text-sm text-muted-foreground">
-            O programa passa a permitir só consulta e não abre de novo. Os dados continuam no
-            computador.
-          </p>
-        </Janela>
-      )}
-
-      {aberta?.tipo === "codigo" && (
-        <Janela
-          titulo="Código de liberação"
-          subtitulo={`${aberta.licenca.client_name} · ${aberta.licenca.hostname}`}
-          tamanho="pequena"
-          onFechar={() => setAberta(null)}
-          rodape={
-            <Btn
-              variant="secondary"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(aberta.codigo)
-                  .then(() => toast.success("Código copiado."))
-              }
-            >
-              <Copy className="size-4" /> Copiar
-            </Btn>
-          }
-        >
-          <p className="text-center font-mono text-4xl font-bold tracking-[0.2em] text-brand">
-            {aberta.codigo}
-          </p>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Cria o primeiro administrador ou recupera a senha. Vale por 30 minutos e uma única vez.
-          </p>
-        </Janela>
+        />
       )}
     </AppShell>
   );
