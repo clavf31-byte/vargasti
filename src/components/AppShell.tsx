@@ -1,5 +1,6 @@
 import { Link, useRouterState, Outlet } from "@tanstack/react-router";
 import {
+  KeyRound,
   LayoutDashboard, Mail, FileSpreadsheet, NotebookPen, FolderKanban,
   Files, Settings, User, LogOut, Menu, X, Search, ShieldCheck, ChevronDown, MessageCircle, Wrench, Users, ScrollText, ClipboardList, CalendarDays, ListTodo,
 } from "lucide-react";
@@ -67,6 +68,7 @@ const NAV_ADMIN = [
     items: [
       { to: "/config", label: "Configurações", icon: Settings },
       { to: "/admin", label: "Operadores", icon: ShieldCheck },
+      { to: "/admin/licencas", label: "Licenças", icon: KeyRound },
     ],
   },
 ];
@@ -99,6 +101,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
   const ROUTE_LABELS: Record<string, string> = {
     dashboard: "Dashboard",
+    licencas: "Licenças",
     ferramentas: "Ferramentas",
     emails: "Email Agent",
     excel: "Excel Tool",
@@ -132,7 +135,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
     .map((seg) => ROUTE_LABELS[seg] ?? seg)
     .filter(Boolean);
 
-  const isItemActive = (to: string) => to === "/" ? pathname === "/dashboard" : pathname.startsWith(to);
+  const isItemActive = (to: string) => {
+    if (to === "/") return pathname === "/dashboard";
+    // "Operadores" (/admin) não acende junto com as telas filhas que têm item próprio no menu
+    if (to === "/admin" && pathname.startsWith("/admin/licencas")) return false;
+    return pathname.startsWith(to);
+  };
 
   // Auto-abre o grupo que contém a rota ativa
   useEffect(() => {

@@ -32,6 +32,7 @@ import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as SuporteTiRouteImport } from './routes/suporte-ti'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminOperatorIdRouteImport } from './routes/admin.$operatorId'
+import { Route as AdminLicencasRouteImport } from './routes/admin.licencas'
 import { Route as AdminSetupRouteImport } from './routes/admin.setup'
 import { Route as ApiDebugFetchEmailsRouteImport } from './routes/api/debug-fetch-emails'
 import { Route as ApiDebugGmailTokenRouteImport } from './routes/api/debug-gmail-token'
@@ -198,6 +199,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminOperatorIdRoute = AdminOperatorIdRouteImport.update({
   id: '/$operatorId',
   path: '/$operatorId',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLicencasRoute = AdminLicencasRouteImport.update({
+  id: '/licencas',
+  path: '/licencas',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSetupRoute = AdminSetupRouteImport.update({
@@ -488,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/solucoes': typeof SolucoesRoute
   '/suporte-ti': typeof SuporteTiRoute
   '/admin/$operatorId': typeof AdminOperatorIdRoute
+  '/admin/licencas': typeof AdminLicencasRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/debug-fetch-emails': typeof ApiDebugFetchEmailsRoute
   '/api/debug-gmail-token': typeof ApiDebugGmailTokenRoute
@@ -562,6 +569,7 @@ export interface FileRoutesByTo {
   '/solucoes': typeof SolucoesRoute
   '/suporte-ti': typeof SuporteTiRoute
   '/admin/$operatorId': typeof AdminOperatorIdRoute
+  '/admin/licencas': typeof AdminLicencasRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/debug-fetch-emails': typeof ApiDebugFetchEmailsRoute
   '/api/debug-gmail-token': typeof ApiDebugGmailTokenRoute
@@ -635,6 +643,7 @@ export interface FileRoutesById {
   '/solucoes': typeof SolucoesRoute
   '/suporte-ti': typeof SuporteTiRoute
   '/admin/$operatorId': typeof AdminOperatorIdRoute
+  '/admin/licencas': typeof AdminLicencasRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/debug-fetch-emails': typeof ApiDebugFetchEmailsRoute
   '/api/debug-gmail-token': typeof ApiDebugGmailTokenRoute
@@ -714,6 +723,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/suporte-ti'
     | '/admin/$operatorId'
+    | '/admin/licencas'
     | '/admin/setup'
     | '/api/debug-fetch-emails'
     | '/api/debug-gmail-token'
@@ -788,6 +798,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/suporte-ti'
     | '/admin/$operatorId'
+    | '/admin/licencas'
     | '/admin/setup'
     | '/api/debug-fetch-emails'
     | '/api/debug-gmail-token'
@@ -860,6 +871,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/suporte-ti'
     | '/admin/$operatorId'
+    | '/admin/licencas'
     | '/admin/setup'
     | '/api/debug-fetch-emails'
     | '/api/debug-gmail-token'
@@ -1116,6 +1128,13 @@ declare module '@tanstack/react-router' {
       path: '/$operatorId'
       fullPath: '/admin/$operatorId'
       preLoaderRoute: typeof AdminOperatorIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/licencas': {
+      id: '/admin/licencas'
+      path: '/licencas'
+      fullPath: '/admin/licencas'
+      preLoaderRoute: typeof AdminLicencasRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/setup': {
@@ -1487,12 +1506,14 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminOperatorIdRoute: typeof AdminOperatorIdRoute
+  AdminLicencasRoute: typeof AdminLicencasRoute
   AdminSetupRoute: typeof AdminSetupRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminOperatorIdRoute: AdminOperatorIdRoute,
+  AdminLicencasRoute: AdminLicencasRoute,
   AdminSetupRoute: AdminSetupRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
