@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://dajeqgabrwtkmguykuli.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Monitoramento do CFTV · VargasTI</title>
+<style>
+:root{color-scheme:dark;--bg:#070E21;--card:#0E1830;--text:#e6e8ec;--muted:#AAB7D4;--line:#22325A;--accent:#42C0DE;--ok:#4cc26b;--fail:#ff6b6b;--warn:#f0a83a;--soft:#132444}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;flex:1}
+main{display:grid;gap:14px;max-width:1100px;margin:0 auto;padding:14px 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+button,input,select{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 12px}
+button{cursor:pointer} button:hover{border-color:var(--accent)}
+.primary{background:linear-gradient(135deg,#2A9FD6,#195AC3);color:#fff;font-weight:600}
+.muted{color:var(--muted)} .ok{color:var(--ok)} .warn{color:var(--warn)} .fail{color:var(--fail)}
+.gate{max-width:340px;margin:12vh auto;padding:0 16px} .gate input,.gate button{width:100%;margin-top:8px}
+.warnbox{border-left:3px solid var(--warn);background:rgba(240,168,58,.1);color:var(--warn);padding:8px 12px;border-radius:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kpi{text-align:left} .kpi b{display:block;font-size:30px} .kpi.on,.on{border-color:var(--accent);background:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tile{display:grid;gap:3px;text-align:left;border-left:4px solid var(--ok);padding:10px;color:var(--text)}
+tbody tr[data-key]{color:var(--text)}
+.tile.down{border-left-color:var(--fail)} .tile.shaky,.tile.noimg{border-left-color:var(--warn)}
+.th{display:grid;place-items:center;aspect-ratio:16/9;background:#05080f;border-radius:6px;overflow:hidden;color:var(--muted);font-size:12px;position:relative}
+.th img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.th small{position:absolute;left:5px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;padding:0 6px;border-radius:4px}
+.down .th img{filter:grayscale(1) brightness(.5)}
+.wrap{overflow-x:auto} table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr{cursor:pointer} td .th{width:96px} td .th small{display:none}
+.strip{display:flex;gap:1px;height:22px;margin:6px 0} .strip i{flex:1;background:var(--ok)} .strip i.down{background:var(--fail)} .strip i.shaky,.strip i.noimg{background:var(--warn)} .strip i.none{background:var(--line)}
+.log div{display:grid;grid-template-columns:120px 1fr;gap:8px}
+dialog{width:min(900px,94vw);max-width:94vw;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px}
+dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="gate" id="gLogin" hidden>
+  <form class="card" id="fLogin"><h2>Monitoramento do CFTV</h2>
+    <input type="email" id="email" placeholder="E-mail" autocomplete="username" required>
+    <input type="password" id="pwd" placeholder="Senha" autocomplete="current-password" required>
+    <button class="primary">Entrar</button><p class="fail" id="loginErr" role="alert"></p></form>
+</div>
+<div class="gate" id="gPwd" hidden>
+  <form class="card" id="fPwd"><h2>Crie a sua senha</h2><p class="muted">A senha que você recebeu é provisória.</p>
+    <input type="password" id="new1" placeholder="Nova senha (8 ou mais)" autocomplete="new-password" minlength="8" required>
+    <input type="password" id="new2" placeholder="Repita a nova senha" autocomplete="new-password" required>
+    <button class="primary">Salvar</button><p class="fail" id="pwdErr" role="alert"></p></form>
+</div>
+<div id="app" hidden>
+  <header><h1><span id="client"></span> <span class="muted">· monitoramento do CFTV</span></h1><span class="muted" id="fresh"></span><button id="out">Sair</button></header>
+  <main>
+    <div class="warnbox" id="alert" hidden></div>
+    <div class="kpis" id="kpis"></div>
+    <section class="card">
+      <h2>Câmeras</h2>
+      <div class="row"><select id="unit" aria-label="Unidade"></select><button id="vCards">Cards</button><button id="vList">Linhas</button><span class="muted">Quem tem problema aparece primeiro.</span></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="wrap" id="list"></div>
+    </section>
+    <section class="card" id="det" hidden></section>
+    <section class="card"><h2>Últimos acontecimentos</h2><div class="log" id="log"></div></section>
+  </main>
+</div>
+<dialog id="zoom"><div class="row"><b id="zt"></b><span class="muted" id="zw" style="flex:1"></span><button id="zc">Fechar</button></div><img id="zi" alt=""></dialog>
+<script>
+"use strict";
+const API = "https://dajeqgabrwtkmguykuli.supabase.co/functions/v1";
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ST = { down: ["Falhou", "fail"], noimg: ["Sem imagem", "warn"], shaky: ["Instável", "warn"], ok: ["Online", "ok"] };
+const ORDER = ["down", "noimg", "shaky", "ok"];
+const EVENT = { down: "parou de responder", noimg: "ficou sem imagem", shaky: "ficou instável", ok: "voltou ao normal" };
+// aberto pelo link do agente (?chave=…): mesma tela, sem login, falando só com o computador que a serviu
+const KEY = new URLSearchParams(location.search).get("chave") || "";
+const BASE = KEY ? "" : API;
+let token = KEY || sessionStorage.getItem("painel.token") || "", data = null, filter = "", sel = "", view = "cards", timer = 0;
+let photos = {}; // chave da câmera -> { at, jpeg }: o servidor só manda a foto que mudou
+try { view = localStorage.getItem("painel.view") || "cards"; } catch (e) { /* sem storage: só não lembra */ }
+
+const when = v => { const d = new Date(typeof v === "number" ? v * 1000 : v); const day = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const hour = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? hour : `${day} ${hour}`; };
+
+async function call(action, extra) {
+  const r = await fetch(BASE + "/panel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ action, token }, extra)) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(out.error || "Não consegui falar com o servidor."), { status: r.status });
+  if (out.token) { token = out.token; sessionStorage.setItem("painel.token", token); }
+  return out;
+}
+function show(id) { for (const x of ["gLogin", "gPwd", "app"]) $(x).hidden = x !== id; }
+function leave(message) { token = KEY; data = null; photos = {}; sessionStorage.removeItem("painel.token"); clearTimeout(timer); if ($("zoom").open) $("zoom").close(); show("gLogin"); $("loginErr").textContent = message || ""; }
+
+async function load() {
+  clearTimeout(timer);
+  try {
+    const have = Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, p.at]));
+    const out = await call("data", { have });
+    if (out.must_change) return show("gPwd");
+    keepPhotos(out); data = out; show("app"); render();
+  } catch (e) {
+    if ((e.status === 401 || e.status === 403) && !KEY) return leave(e.message);
+    if (KEY && e.status) { show("app"); $("alert").hidden = false; $("alert").textContent = e.message; }
+    $("fresh").textContent = "Sem conexão. Tentando de novo…";
+  }
+  timer = setTimeout(load, 15000);
+}
+
+function keepPhotos(out) {
+  const next = {};
+  for (const a of out.agents) for (const c of a.cameras) {
+    const key = a.unit + "|" + c.id;
+    if (!c.thumb && c.thumb_at && photos[key] && photos[key].at === c.thumb_at) c.thumb = photos[key].jpeg;
+    if (c.thumb) next[key] = { at: c.thumb_at, jpeg: c.thumb };
+  }
+  photos = next;
+}
+const cameras = () => data.agents.flatMap(a => a.cameras.map(c => Object.assign({ key: a.unit + "|" + c.id, unit: a.unit, agent: a }, c)))
+  .filter(c => !$("unit").value || c.unit === $("unit").value);
+const thumb = c => c.thumb
+  ? `<div class="th"><img src="data:image/jpeg;base64,${esc(c.thumb)}" alt="Última foto de ${esc(c.name)}" data-zoom="${esc(c.key)}"><small>${esc(when(c.thumb_at))}</small></div>`
+  : `<div class="th">sem foto</div>`;
+const since = c => c.status === "ok" ? "" : ` desde ${when(c.since)}`;
+
+function render() {
+  $("client").textContent = data.client;
+  const units = [...new Set(data.agents.map(a => a.unit))], chosen = $("unit").value;
+  $("unit").innerHTML = '<option value="">Todas as unidades</option>' + units.map(u => `<option>${esc(u)}</option>`).join("");
+  $("unit").value = units.includes(chosen) ? chosen : ""; $("unit").hidden = units.length < 2;
+  $("fresh").textContent = "Atualizado às " + new Date(data.now).toLocaleTimeString("pt-BR");
+  const all = cameras(), n = s => all.filter(c => c.status === s).length;
+  const stopped = data.agents.filter(a => !a.online);
+  const down = all.filter(c => c.status === "down" && c.agent.online);
+  const warnings = stopped.map(a => `Sem sinal do agente de ${a.unit} desde ${when(a.seen_at)}: a situação abaixo pode estar desatualizada.`);
+  if (down.length) warnings.push(`${down.length} câmera(s) fora do ar: ${down.map(c => c.name).join(", ")}`);
+  if (!data.agents.length) warnings.push("Nenhum agente enviou informações ainda.");
+  $("alert").hidden = !warnings.length; $("alert").innerHTML = warnings.map(esc).join("<br>");
+  $("kpis").innerHTML = ORDER.slice().reverse().map(s => `<button class="kpi ${filter === s ? "on" : ""}" data-s="${s}"><b class="${ST[s][1]}">${n(s)}</b>${ST[s][0]}</button>`).join("");
+
+  const rows = all.filter(c => !filter || c.status === filter).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.name.localeCompare(b.name, "pt-BR"));
+  $("vCards").classList.toggle("on", view === "cards"); $("vList").classList.toggle("on", view === "list");
+  $("tiles").hidden = view !== "cards"; $("list").hidden = view !== "list";
+  $("tiles").innerHTML = rows.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}">${thumb(c)}<b>${esc(c.name)}</b><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("")
+    || '<span class="muted">Nenhuma câmera nesta situação.</span>';
+  $("list").innerHTML = `<table><thead><tr><th>Foto</th><th>Câmera</th><th>Unidade</th><th>Situação</th><th>Desde</th></tr></thead><tbody>${rows.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.unit)}</td><td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table>`;
+
+  const events = data.agents.flatMap(a => a.events).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30);
+  $("log").innerHTML = events.map(e => `<div><span class="muted">${esc(when(e.at))}</span><span><b>${esc(e.name)}</b> ${EVENT[e.status] || ""}</span></div>`).join("") || '<span class="muted">Nada aconteceu ainda.</span>';
+
+  for (const b of document.querySelectorAll(".kpi")) b.onclick = () => { filter = filter === b.dataset.s ? "" : b.dataset.s; render(); };
+  for (const b of document.querySelectorAll("[data-key]")) {
+    b.onclick = () => { sel = b.dataset.key; detail(); $("det").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+    b.onkeydown = e => { if (e.key === "Enter") b.onclick(); };
+  }
+  for (const i of document.querySelectorAll("img[data-zoom]")) i.onclick = e => { e.stopPropagation(); zoom(i.dataset.zoom); };
+  detail();
+}
+
+// trechos [início, fim, situação] de uma câmera, a partir das mudanças gravadas
+function spans(c, from, to) {
+  const changes = c.agent.events.filter(e => e.cam === c.id).map(e => [Date.parse(e.at), e.status]);
+  // o que veio antes da primeira mudança guardada: se ela foi "voltou", estava fora
+  const out = []; let at = from, status = changes[0]?.[1] === "ok" ? "down" : "ok";
+  for (const [t, s] of changes) { if (t > from) { out.push([at, Math.min(t, to), status]); at = t; } status = s; }
+  if (!changes.length) status = c.status;
+  out.push([at, to, status]);
+  return out.filter(s => s[1] > s[0]);
+}
+function detail() {
+  const c = cameras().find(x => x.key === sel); $("det").hidden = !c; if (!c) return;
+  const now = Date.parse(data.now), start = Math.max(Date.parse(c.agent.since), now - 86400e3);
+  const downMs = spans(c, start, now).filter(s => s[2] === "down").reduce((sum, s) => sum + s[1] - s[0], 0);
+  const up = now > start ? (100 * (1 - downMs / (now - start))).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "100";
+  const day = spans(c, now - 86400e3, now);
+  const bars = Array.from({ length: 96 }, (_, i) => { const a = now - 86400e3 + i * 900e3, hit = day.filter(s => s[0] < a + 900e3 && s[1] > a).map(s => s[2]);
+    return `<i class="${a + 900e3 <= Date.parse(c.agent.since) ? "none" : ORDER.find(s => hit.includes(s)) || "ok"}"></i>`; }).join("");
+  $("det").innerHTML = `<h2>${esc(c.name)} · ${ST[c.status][0]}</h2><div class="muted">Últimas 24 horas (cinza: antes de o agente começar)</div><div class="strip">${bars}</div>
+    <p><b>${up}%</b> <span class="muted">no ar desde ${esc(when(new Date(start).toISOString()))} · perda recente ${esc(c.loss ?? 0)}% ${c.ms == null ? "" : `· resposta ${esc(c.ms)} ms`}</span></p>`;
+}
+function zoom(key) {
+  const c = cameras().find(x => x.key === key); if (!c || !c.thumb) return;
+  $("zt").textContent = `${c.name} · ${ST[c.status][0]}`; $("zw").textContent = "foto das " + when(c.thumb_at);
+  $("zi").src = "data:image/jpeg;base64," + c.thumb; $("zi").alt = `Última foto de ${c.name}`; $("zoom").showModal();
+}
+
+$("zc").onclick = () => $("zoom").close();
+$("unit").onchange = render;
+for (const [id, v] of [["vCards", "cards"], ["vList", "list"]]) $(id).onclick = () => { view = v; try { localStorage.setItem("painel.view", v); } catch (e) { /* idem */ } render(); };
+$("out").onclick = () => leave();
+$("fLogin").onsubmit = async e => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  try { token = ""; await call("login", { email: $("email").value, password: $("pwd").value }); $("pwd").value = ""; load(); } catch (err) { $("loginErr").textContent = err.message; }
+};
+$("fPwd").onsubmit = async e => {
+  e.preventDefault(); $("pwdErr").textContent = "";
+  if ($("new1").value !== $("new2").value) return ($("pwdErr").textContent = "As senhas não são iguais.");
+  try { await call("change_password", { password: $("new1").value }); $("new1").value = $("new2").value = ""; load(); } catch (err) { $("pwdErr").textContent = err.message; }
+};
+if (KEY) $("out").hidden = true;
+if (token) load(); else show("gLogin");
+</script>
+</body>
+</html>

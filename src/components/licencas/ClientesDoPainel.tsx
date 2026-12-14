@@ -17,7 +17,7 @@ type Executar = (acao: () => Promise<unknown>, sucesso: string) => Promise<void>
 type Aberta =
   { tipo: "bloquear"; cliente: ClienteLicenciado } | { tipo: "acesso"; cliente: ClienteLicenciado };
 
-const PAINEL = "https://painel.vargasti.com.br";
+const PAINEL = "https://vargasti.com.br/painel.html";
 
 function situacaoDosAgentes(agentes: Agente[]): [string, string] {
   if (!agentes.length) return ["sem agente", "text-muted-foreground"];
