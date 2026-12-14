@@ -36,7 +36,11 @@ tbody tr[data-key]{color:var(--text)}
 th button{border:0;background:none;padding:0;font-weight:700} th button:hover{color:var(--accent)}
 tbody tr{cursor:pointer} td .th{width:96px} td .th small{display:none}
 .strip{display:flex;gap:1px;height:22px;margin:6px 0} .strip i{flex:1;background:var(--ok)} .strip i.down{background:var(--fail)} .strip i.shaky,.strip i.noimg{background:var(--warn)} .strip i.none{background:var(--line)}
-.log div{display:grid;grid-template-columns:120px 1fr;gap:8px}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+/* os dois quadros têm a mesma altura: seis linhas de 36px cada */
+.log,.rank{height:216px;overflow-y:auto} .log div{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;min-height:36px}
+.rank button{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-content:center;width:100%;min-height:36px;border:0;background:none;padding:0;text-align:left}
+.rank i{grid-column:1/-1;height:4px;border-radius:2px;background:var(--warn)} .rank button.down i{background:var(--fail)}
 dialog{width:min(900px,94vw);max-width:94vw;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px}
 dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;border-radius:8px}
 </style>
@@ -67,7 +71,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;
       <div class="wrap" id="list"></div>
     </section>
     <section class="card" id="det" hidden></section>
-    <section class="card"><h2>Últimos acontecimentos</h2><div class="log" id="log"></div></section>
+    <div class="split">
+      <section class="card"><h2>Últimos acontecimentos</h2><div class="log" id="log" tabindex="0"></div></section>
+      <section class="card"><h2>Quem mais falhou em 24 horas</h2><div class="rank" id="rank"></div></section>
+    </div>
   </main>
 </div>
 <dialog id="zoom"><div class="row"><b id="zt"></b><span class="muted" id="zw" style="flex:1"></span><button id="zc">Fechar</button></div><img id="zi" alt=""></dialog>
@@ -181,8 +188,12 @@ function render() {
     || '<span class="muted">Nenhuma câmera nesta situação.</span>';
   $("list").innerHTML = `<table><thead><tr><th>Foto</th>${head("name", "Câmera")}${head("ip", "IP")}${head("nvr", "Gravador")}${head("unit", "Unidade")}${head("", "Situação")}${head("since", "Desde")}</tr></thead><tbody>${rows.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.id)}</td><td>${esc(channel(c) || "—")}</td><td>${esc(c.unit)}</td><td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table>`;
 
-  const events = data.agents.flatMap(a => a.events).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30);
+  const events = data.agents.filter(a => !$("unit").value || a.unit === $("unit").value).flatMap(a => a.events)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200);
+  const scrolled = $("log").scrollTop; // a tela se redesenha a cada 15 s: não pode voltar ao topo sozinha
   $("log").innerHTML = events.map(e => `<div><span class="muted">${esc(when(e.at))}</span><span><b>${esc(e.name)}</b> ${EVENT[e.status] || ""}</span></div>`).join("") || '<span class="muted">Nada aconteceu ainda.</span>';
+  $("log").scrollTop = scrolled;
+  ranking(everything);
 
   for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => order(b.dataset.sort, sort === b.dataset.sort && !desc);
   for (const b of document.querySelectorAll(".kpi")) b.onclick = () => { filter = filter === b.dataset.s ? "" : b.dataset.s; render(); };
@@ -203,6 +214,19 @@ function spans(c, from, to) {
   if (!changes.length) status = c.status;
   out.push([at, to, status]);
   return out.filter(s => s[1] > s[0]);
+}
+const span = ms => { const min = Math.max(1, Math.round(ms / 60e3)); return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`; };
+// quantas vezes cada equipamento saiu do normal, e por quanto tempo, na mesma janela de 24 horas do detalhe
+function ranking(all) {
+  const now = Date.parse(data.now);
+  const rows = all.map(c => {
+    const times = c.agent.events.filter(e => e.cam === c.id && e.status !== "ok").length;
+    const out = spans(c, Math.max(Date.parse(c.agent.since), now - 86400e3), now).filter(s => s[2] !== "ok");
+    return { c, times, ms: out.reduce((sum, s) => sum + s[1] - s[0], 0), down: out.some(s => s[2] === "down") };
+  }).filter(r => r.times || r.ms).sort((a, b) => b.times - a.times || b.ms - a.ms).slice(0, 6);
+  const most = Math.max(1, ...rows.map(r => r.times));
+  $("rank").innerHTML = rows.map(r => `<button class="${r.down ? "down" : ""}" data-key="${esc(r.c.key)}"><span><b>${esc(r.c.name)}</b> <span class="muted">${esc(r.c.id)}</span></span><span>${r.times}× · ${esc(span(r.ms))}</span><i style="width:${Math.max(4, 100 * r.times / most)}%"></i></button>`).join("")
+    || '<span class="muted">Ninguém falhou. Tudo certo.</span>';
 }
 function detail() {
   const c = cameras().find(x => x.key === sel); $("det").hidden = !c; if (!c) return;
