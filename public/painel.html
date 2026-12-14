@@ -49,6 +49,7 @@ tbody tr{cursor:pointer} td .th{width:60px;font-size:10px} td .th small{display:
 .rank i{grid-column:1/-1;height:4px;border-radius:2px;background:var(--warn)} .rank button.down i{background:var(--fail)}
 dialog{width:min(900px,94vw);max-width:94vw;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px}
 dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;border-radius:8px}
+button:disabled{opacity:.6;cursor:default}
 </style>
 </head>
 <body>
@@ -71,7 +72,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;
     <div class="top"><div class="kpis" id="kpis"></div><div class="recs" id="recs" hidden aria-label="Gravadores"></div></div>
     <div class="cols">
     <section class="card">
-      <div class="row bar"><h2>Câmeras</h2><select id="unit" aria-label="Unidade"></select><button id="vCards">Cards</button><button id="vList">Linhas</button><label class="muted">Ordenar por <select id="sort"><option value="">Problemas primeiro</option><option value="name">Câmera</option><option value="ip">IP</option><option value="nvr">Gravador e canal</option><option value="unit">Unidade</option><option value="since">Problema desde</option></select></label><button id="dir" title="Inverter a ordem"></button></div>
+      <div class="row bar"><h2>Câmeras</h2><button id="shot" class="primary" hidden>Atualizar</button><select id="unit" aria-label="Unidade"></select><button id="vCards">Cards</button><button id="vList">Linhas</button><label class="muted">Ordenar por <select id="sort"><option value="">Problemas primeiro</option><option value="name">Câmera</option><option value="ip">IP</option><option value="nvr">Gravador e canal</option><option value="unit">Unidade</option><option value="since">Problema desde</option></select></label><button id="dir" title="Inverter a ordem"></button></div>
       <div class="tiles" id="tiles"></div>
       <div class="wrap" id="list"></div>
     </section>
@@ -104,6 +105,24 @@ try {
   [sort = "", desc = false] = JSON.parse(localStorage.getItem("painel.sort") || "[]");
 } catch (e) { /* sem storage: só não lembra */ }
 
+// botão Atualizar: espera chegar foto mais nova que a última (ou desiste depois de 2 minutos)
+let asked = null;
+const newest = () => Object.values(photos).map(p => String(p.at)).sort().pop() || "";
+function shotButton() {
+  const waited = asked ? Date.now() - asked.at : 0;
+  if (asked && ((newest() > asked.newest && waited >= 60000) || waited >= 120000)) asked = null;
+  const got = asked && newest() > asked.newest;
+  $("shot").hidden = !data.agents.some(a => a.refresh && a.online);
+  $("shot").disabled = !!asked;
+  $("shot").textContent = !asked ? "Atualizar" : got ? "Atualizado" : "Aguardando foto…";
+}
+async function shot() {
+  asked = { at: Date.now(), newest: newest() };
+  shotButton();
+  try { await call("refresh"); } catch (e) { asked = null; shotButton(); $("fresh").textContent = e.message; return; }
+  load();
+}
+
 const when = v => { const d = new Date(typeof v === "number" ? v * 1000 : v); const day = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   const hour = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? hour : `${day} ${hour}`; };
 
@@ -129,7 +148,7 @@ async function load() {
     if (KEY && e.status) { show("app"); $("alert").hidden = false; $("alert").textContent = e.message; }
     $("fresh").textContent = "Sem conexão. Tentando de novo…";
   }
-  timer = setTimeout(load, 15000);
+  timer = setTimeout(load, asked && newest() <= asked.newest ? 4000 : 15000);
 }
 
 function keepPhotos(out) {
@@ -171,6 +190,7 @@ function order(by, reverse) {
 
 function render() {
   $("client").textContent = data.client;
+  shotButton();
   const units = [...new Set(data.agents.map(a => a.unit))], chosen = $("unit").value;
   $("unit").innerHTML = '<option value="">Todas as unidades</option>' + units.map(u => `<option>${esc(u)}</option>`).join("");
   $("unit").value = units.includes(chosen) ? chosen : ""; $("unit").hidden = units.length < 2;
@@ -260,6 +280,7 @@ function zoom(key) {
 }
 
 $("zc").onclick = () => $("zoom").close();
+$("shot").onclick = shot;
 $("unit").onchange = render;
 $("sort").onchange = () => order($("sort").value, false);
 $("dir").onclick = () => order(sort, !desc);
