@@ -1,6 +1,8 @@
 import { Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Etiqueta } from "@/components/licencas/Etiqueta";
+import { validadeDoCliente } from "@/components/licencas/validade";
 import { Btn } from "@/components/shared";
 import { Janela } from "@/components/ui/janela";
 import {
@@ -10,6 +12,7 @@ import {
   type AcessoPainel,
   type Agente,
   type ClienteLicenciado,
+  type Licenca,
   type Painel,
 } from "@/lib/api/licencas.functions";
 
@@ -20,16 +23,21 @@ type Aberta =
 const PAINEL = "https://vargasti.com.br/painel.html";
 
 function situacaoDosAgentes(agentes: Agente[]): [string, string] {
-  if (!agentes.length) return ["sem agente", "text-muted-foreground"];
+  if (!agentes.length) return ["Sem agente", "text-muted-foreground"];
   const parados = agentes.filter((a) => !a.online);
-  if (parados.length) return [`agente parado (${parados.length})`, "text-destructive"];
+  if (parados.length)
+    return [
+      parados.length > 1 ? `${parados.length} agentes parados` : "Agente parado",
+      "text-destructive",
+    ];
   const fora = agentes.reduce((soma, a) => soma + a.down, 0);
-  if (fora) return [`no ar · ${fora} câmera(s) fora`, "text-warning"];
-  return ["no ar", "text-brand"];
+  if (fora) return [`Agente ativo · ${fora} câmera(s) fora`, "text-warning"];
+  return ["Agente ativo", "text-brand"];
 }
 
 function Linha({
   cliente,
+  licencas,
   agentes,
   acessos,
   ocupado,
@@ -37,6 +45,7 @@ function Linha({
   onAbrir,
 }: {
   cliente: ClienteLicenciado;
+  licencas: Licenca[];
   agentes: Agente[];
   acessos: AcessoPainel[];
   ocupado: boolean;
@@ -44,6 +53,7 @@ function Linha({
   onAbrir: (a: Aberta) => void;
 }) {
   const [texto, cor] = situacaoDosAgentes(agentes);
+  const [vence, corDaValidade] = validadeDoCliente(licencas);
   const desbloquear = () =>
     void executar(
       () => bloquearCliente({ data: { client_id: cliente.id, bloquear: false } }),
@@ -55,7 +65,10 @@ function Linha({
         {cliente.name}
         {cliente.blocked && <span className="ml-2 text-xs text-destructive">bloqueado</span>}
       </td>
-      <td className={cor}>{texto}</td>
+      <td className={`whitespace-nowrap ${corDaValidade}`}>{vence}</td>
+      <td>
+        <Etiqueta texto={texto} cor={cor} />
+      </td>
       <td className="text-muted-foreground">
         {acessos.map((a) => a.email).join(", ") || "sem acesso"}
       </td>
@@ -224,7 +237,8 @@ export function ClientesDoPainel({ painel, ...geral }: Geral & { painel: Painel 
   if (!painel?.agents || !painel.clients?.length) return null;
   return (
     <TabelaClientes
-      clientes={painel.clients}
+      clientes={[...painel.clients].sort((a, b) => a.name.localeCompare(b.name))}
+      licencas={painel.licenses}
       agentes={painel.agents}
       acessos={painel.panel_users ?? []}
       {...geral}
@@ -234,11 +248,17 @@ export function ClientesDoPainel({ painel, ...geral }: Geral & { painel: Painel 
 
 function TabelaClientes({
   clientes,
+  licencas,
   agentes,
   acessos,
   ocupado,
   executar,
-}: Geral & { clientes: ClienteLicenciado[]; agentes: Agente[]; acessos: AcessoPainel[] }) {
+}: Geral & {
+  clientes: ClienteLicenciado[];
+  licencas: Licenca[];
+  agentes: Agente[];
+  acessos: AcessoPainel[];
+}) {
   const [aberta, setAberta] = useState<Aberta | null>(null);
   const ativosDe = (id: string) => acessos.filter((a) => a.client_id === id && a.active);
   return (
@@ -247,7 +267,7 @@ function TabelaClientes({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            {["Cliente", "Agente", "Acesso ao painel", ""].map((t) => (
+            {["Cliente", "Validade", "Agente", "Acesso ao painel", ""].map((t) => (
               <th key={t} className="px-3 py-2 font-semibold">
                 {t}
               </th>
@@ -259,6 +279,7 @@ function TabelaClientes({
             <Linha
               key={c.id}
               cliente={c}
+              licencas={licencas.filter((l) => l.client_id === c.id)}
               agentes={agentes.filter((a) => a.client_id === c.id)}
               acessos={ativosDe(c.id)}
               ocupado={ocupado}

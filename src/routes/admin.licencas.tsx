@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { ClienteFormInline } from "@/components/crm/ClienteFormInline";
 import { ClientesDoPainel } from "@/components/licencas/ClientesDoPainel";
+import { Etiqueta } from "@/components/licencas/Etiqueta";
+import { DIAS_DE_AVISO, diasRestantes, validade, venceLogo } from "@/components/licencas/validade";
 import { Btn, EmptyState, LoadingState, PageHeader } from "@/components/shared";
 import { Janela } from "@/components/ui/janela";
 import client from "@/config/client";
@@ -33,18 +35,11 @@ const PLANOS: Record<Plano, string> = {
   internal: "Interna",
 };
 
-const diasRestantes = (l: Licenca) =>
-  l.valid_until ? Math.floor((new Date(l.valid_until).getTime() - Date.now()) / 86_400_000) : null;
-const venceLogo = (l: Licenca) => {
-  const dias = diasRestantes(l);
-  return l.status === "active" && !l.expired && dias !== null && dias <= 7;
-};
-
 const FILTROS = {
   aguardando: { rotulo: "Aguardando", testa: (l: Licenca) => l.status === "pending" },
   ativas: { rotulo: "Ativas", testa: (l: Licenca) => l.status === "active" && !l.expired },
   vencendo: {
-    rotulo: "Vencem em 7 dias ou vencidas",
+    rotulo: `Vencem em ${DIAS_DE_AVISO} dias ou vencidas`,
     testa: (l: Licenca) => venceLogo(l) || (l.status === "active" && l.expired),
   },
   bloqueadas: { rotulo: "Bloqueadas", testa: (l: Licenca) => l.status === "blocked" },
@@ -69,16 +64,7 @@ function situacao(l: Licenca): [string, string] {
 
 function Situacao({ l }: { l: Licenca }) {
   const [texto, cor] = situacao(l);
-  return (
-    <span className={`rounded-full border border-current px-2.5 py-0.5 text-xs ${cor}`}>
-      {texto}
-    </span>
-  );
-}
-
-function validade(l: Licenca) {
-  if (l.valid_until) return new Date(l.valid_until).toLocaleDateString("pt-BR");
-  return l.plan === "internal" ? "não vence" : "—";
+  return <Etiqueta texto={texto} cor={cor} />;
 }
 
 const ultimoAcesso = (l: Licenca) =>
@@ -346,7 +332,7 @@ function LicencasPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
+      <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
         <PageHeader
           category="Admin"
           title="Licenças"
