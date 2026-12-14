@@ -217,19 +217,29 @@ function JanelaAcesso({
   );
 }
 
-export function ClientesDoPainel({
-  painel,
+type Geral = { ocupado: boolean; executar: Executar };
+
+export function ClientesDoPainel({ painel, ...geral }: Geral & { painel: Painel | null }) {
+  // o servidor antigo já manda os clientes, mas não os agentes: sem eles os botões falhariam
+  if (!painel?.agents || !painel.clients?.length) return null;
+  return (
+    <TabelaClientes
+      clientes={painel.clients}
+      agentes={painel.agents}
+      acessos={painel.panel_users ?? []}
+      {...geral}
+    />
+  );
+}
+
+function TabelaClientes({
+  clientes,
+  agentes,
+  acessos,
   ocupado,
   executar,
-}: {
-  painel: Painel | null;
-  ocupado: boolean;
-  executar: Executar;
-}) {
-  // o servidor antigo já manda os clientes, mas não os agentes: sem eles os botões falhariam
-  const { clients: clientes = [], agents: agentes = [], panel_users: acessos = [] } = painel ?? {};
+}: Geral & { clientes: ClienteLicenciado[]; agentes: Agente[]; acessos: AcessoPainel[] }) {
   const [aberta, setAberta] = useState<Aberta | null>(null);
-  if (!painel?.agents || !clientes.length) return null;
   const ativosDe = (id: string) => acessos.filter((a) => a.client_id === id && a.active);
   return (
     <div className="card-graphite overflow-x-auto p-2">
