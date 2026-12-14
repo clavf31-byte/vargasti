@@ -226,10 +226,10 @@ export function ClientesDoPainel({
   ocupado: boolean;
   executar: Executar;
 }) {
-  // servidor antigo não manda essas listas: a seção simplesmente não aparece
+  // o servidor antigo já manda os clientes, mas não os agentes: sem eles os botões falhariam
   const { clients: clientes = [], agents: agentes = [], panel_users: acessos = [] } = painel ?? {};
   const [aberta, setAberta] = useState<Aberta | null>(null);
-  if (!clientes.length) return null;
+  if (!painel?.agents || !clientes.length) return null;
   const ativosDe = (id: string) => acessos.filter((a) => a.client_id === id && a.active);
   return (
     <div className="card-graphite overflow-x-auto p-2">
