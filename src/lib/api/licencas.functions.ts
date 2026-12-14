@@ -24,6 +24,24 @@ export type Licenca = {
   created_at: string;
 };
 
+export type ClienteLicenciado = { id: string; name: string; blocked?: boolean };
+export type Agente = {
+  license_id: string;
+  client_id: string;
+  unit: string;
+  seen_at: string;
+  cameras: number;
+  down: number;
+  online: boolean;
+};
+export type AcessoPainel = { id: string; client_id: string; email: string; active: boolean };
+export type Painel = {
+  licenses: Licenca[];
+  clients?: ClienteLicenciado[];
+  agents?: Agente[];
+  panel_users?: AcessoPainel[];
+};
+
 async function assertAdmin(userId: string) {
   const { data, error } = await supabaseAdmin
     .from("user_roles")
@@ -56,7 +74,7 @@ async function painel<T>(userId: string, corpo: Record<string, unknown>): Promis
 
 export const listarLicencas = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(({ context }) => painel<{ licenses: Licenca[] }>(context.userId, { action: "list" }));
+  .handler(({ context }) => painel<Painel>(context.userId, { action: "list" }));
 
 export const liberarLicenca = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -89,4 +107,28 @@ export const gerarCodigo = createServerFn({ method: "POST" })
   .inputValidator(porId)
   .handler(({ context, data }) =>
     painel<{ code: string; expires_at: string }>(context.userId, { action: "gen_code", ...data }),
+  );
+
+export const bloquearCliente = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ client_id: z.string().uuid(), bloquear: z.boolean() }))
+  .handler(({ context, data }) =>
+    painel<{ ok: true }>(context.userId, {
+      action: data.bloquear ? "block_client" : "unblock_client",
+      client_id: data.client_id,
+    }),
+  );
+
+export const criarAcessoPainel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ client_id: z.string().uuid(), email: z.string().email() }))
+  .handler(({ context, data }) =>
+    painel<{ email: string; password: string }>(context.userId, { action: "panel_user", ...data }),
+  );
+
+export const desativarAcessoPainel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ user_id: z.string().uuid() }))
+  .handler(({ context, data }) =>
+    painel<{ ok: true }>(context.userId, { action: "panel_user_off", ...data }),
   );

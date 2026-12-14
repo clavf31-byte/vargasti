@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { ClienteFormInline } from "@/components/crm/ClienteFormInline";
+import { ClientesDoPainel } from "@/components/licencas/ClientesDoPainel";
 import { Btn, EmptyState, LoadingState, PageHeader } from "@/components/shared";
 import { Janela } from "@/components/ui/janela";
 import client from "@/config/client";
@@ -15,6 +16,7 @@ import {
   liberarLicenca,
   listarLicencas,
   type Licenca,
+  type Painel,
   type Plano,
 } from "@/lib/api/licencas.functions";
 
@@ -284,6 +286,7 @@ function JanelaAberta({
 
 function LicencasPage() {
   const [licencas, setLicencas] = useState<Licenca[] | null>(null);
+  const [painel, setPainel] = useState<Painel | null>(null);
   const [erro, setErro] = useState("");
   const [filtro, setFiltro] = useState<Filtro | null>(null);
   const [aberta, setAberta] = useState<Aberta | null>(null);
@@ -291,7 +294,9 @@ function LicencasPage() {
 
   const carregar = useCallback(async () => {
     try {
-      const { licenses } = await listarLicencas();
+      const resposta = await listarLicencas();
+      const { licenses } = resposta;
+      setPainel(resposta);
       // quem está esperando liberação vem primeiro
       setLicencas(
         [...licenses].sort(
@@ -390,6 +395,7 @@ function LicencasPage() {
             )
           }
         />
+        <ClientesDoPainel painel={painel} ocupado={ocupado} executar={executar} />
       </div>
 
       {aberta && (
