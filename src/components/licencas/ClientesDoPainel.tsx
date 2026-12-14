@@ -1,0 +1,280 @@
+import { Copy } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Btn } from "@/components/shared";
+import { Janela } from "@/components/ui/janela";
+import {
+  bloquearCliente,
+  criarAcessoPainel,
+  desativarAcessoPainel,
+  type AcessoPainel,
+  type Agente,
+  type ClienteLicenciado,
+  type Painel,
+} from "@/lib/api/licencas.functions";
+
+type Executar = (acao: () => Promise<unknown>, sucesso: string) => Promise<void>;
+type Aberta =
+  { tipo: "bloquear"; cliente: ClienteLicenciado } | { tipo: "acesso"; cliente: ClienteLicenciado };
+
+const PAINEL = "https://painel.vargasti.com.br";
+
+function situacaoDosAgentes(agentes: Agente[]): [string, string] {
+  if (!agentes.length) return ["sem agente", "text-muted-foreground"];
+  const parados = agentes.filter((a) => !a.online);
+  if (parados.length) return [`agente parado (${parados.length})`, "text-destructive"];
+  const fora = agentes.reduce((soma, a) => soma + a.down, 0);
+  if (fora) return [`no ar · ${fora} câmera(s) fora`, "text-warning"];
+  return ["no ar", "text-brand"];
+}
+
+function Linha({
+  cliente,
+  agentes,
+  acessos,
+  ocupado,
+  executar,
+  onAbrir,
+}: {
+  cliente: ClienteLicenciado;
+  agentes: Agente[];
+  acessos: AcessoPainel[];
+  ocupado: boolean;
+  executar: Executar;
+  onAbrir: (a: Aberta) => void;
+}) {
+  const [texto, cor] = situacaoDosAgentes(agentes);
+  const desbloquear = () =>
+    void executar(
+      () => bloquearCliente({ data: { client_id: cliente.id, bloquear: false } }),
+      "Cliente reativado.",
+    );
+  return (
+    <tr className="border-b border-border last:border-0 [&>td]:px-3 [&>td]:py-2.5">
+      <td>
+        {cliente.name}
+        {cliente.blocked && <span className="ml-2 text-xs text-destructive">bloqueado</span>}
+      </td>
+      <td className={cor}>{texto}</td>
+      <td className="text-muted-foreground">
+        {acessos.map((a) => a.email).join(", ") || "sem acesso"}
+      </td>
+      <td>
+        <div className="flex justify-end gap-2 whitespace-nowrap">
+          <Btn size="sm" variant="secondary" onClick={() => onAbrir({ tipo: "acesso", cliente })}>
+            Acesso ao painel
+          </Btn>
+          {cliente.blocked ? (
+            <Btn size="sm" variant="secondary" disabled={ocupado} onClick={desbloquear}>
+              Desbloquear cliente
+            </Btn>
+          ) : (
+            <Btn
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              onClick={() => onAbrir({ tipo: "bloquear", cliente })}
+            >
+              Bloquear cliente
+            </Btn>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function JanelaBloquear({
+  cliente,
+  ocupado,
+  executar,
+  onFechar,
+}: {
+  cliente: ClienteLicenciado;
+  ocupado: boolean;
+  executar: Executar;
+  onFechar: () => void;
+}) {
+  const bloquear = async () => {
+    await executar(
+      () => bloquearCliente({ data: { client_id: cliente.id, bloquear: true } }),
+      "Cliente bloqueado.",
+    );
+    onFechar();
+  };
+  return (
+    <Janela
+      titulo="Bloquear este cliente?"
+      subtitulo={cliente.name}
+      tamanho="pequena"
+      onFechar={onFechar}
+      rodape={
+        <>
+          <Btn variant="secondary" onClick={onFechar}>
+            Cancelar
+          </Btn>
+          <Btn
+            variant="secondary"
+            className="text-destructive"
+            disabled={ocupado}
+            onClick={() => void bloquear()}
+          >
+            Bloquear
+          </Btn>
+        </>
+      }
+    >
+      <p className="text-sm text-muted-foreground">
+        Todos os programas e agentes deste cliente param, o painel dele mostra “Serviço desativado”
+        e as miniaturas guardadas são apagadas. Desbloqueando, tudo volta sem reinstalar.
+      </p>
+    </Janela>
+  );
+}
+
+function SenhaProvisoria({ email, senha }: { email: string; senha: string }) {
+  const texto = `Painel: ${PAINEL}\nE-mail: ${email}\nSenha provisória: ${senha}`;
+  const copiar = () =>
+    void navigator.clipboard.writeText(texto).then(() => toast.success("Dados copiados."));
+  return (
+    <div className="mt-4 space-y-3">
+      <pre className="whitespace-pre-wrap rounded-lg border border-border p-3 text-sm">{texto}</pre>
+      <Btn type="button" size="sm" variant="secondary" onClick={copiar}>
+        <Copy className="size-4" /> Copiar para enviar
+      </Btn>
+      <p className="text-xs text-muted-foreground">
+        A senha aparece só agora. O cliente cria a dele no primeiro acesso.
+      </p>
+    </div>
+  );
+}
+
+function JanelaAcesso({
+  cliente,
+  acessos,
+  ocupado,
+  executar,
+  onFechar,
+}: {
+  cliente: ClienteLicenciado;
+  acessos: AcessoPainel[];
+  ocupado: boolean;
+  executar: Executar;
+  onFechar: () => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [criado, setCriado] = useState<{ email: string; password: string } | null>(null);
+  const criar = (para: string) =>
+    void executar(async () => {
+      setCriado(await criarAcessoPainel({ data: { client_id: cliente.id, email: para } }));
+    }, "Senha provisória gerada.");
+  return (
+    <Janela titulo="Acesso ao painel" subtitulo={cliente.name} onFechar={onFechar}>
+      {acessos.map((a) => (
+        <div key={a.id} className="mb-2 flex items-center justify-between gap-2 text-sm">
+          <span>{a.email}</span>
+          <span className="flex gap-2">
+            <Btn size="sm" variant="secondary" disabled={ocupado} onClick={() => criar(a.email)}>
+              Nova senha
+            </Btn>
+            <Btn
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={ocupado}
+              onClick={() =>
+                void executar(
+                  () => desativarAcessoPainel({ data: { user_id: a.id } }),
+                  "Acesso removido.",
+                )
+              }
+            >
+              Remover
+            </Btn>
+          </span>
+        </div>
+      ))}
+      <label className="mt-3 block text-xs text-muted-foreground">
+        E-mail de quem vai acompanhar
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+        />
+      </label>
+      <Btn
+        type="button"
+        size="sm"
+        className="mt-3"
+        disabled={ocupado || !email.includes("@")}
+        onClick={() => criar(email.trim())}
+      >
+        Criar acesso
+      </Btn>
+      {criado && <SenhaProvisoria email={criado.email} senha={criado.password} />}
+    </Janela>
+  );
+}
+
+export function ClientesDoPainel({
+  painel,
+  ocupado,
+  executar,
+}: {
+  painel: Painel | null;
+  ocupado: boolean;
+  executar: Executar;
+}) {
+  // servidor antigo não manda essas listas: a seção simplesmente não aparece
+  const { clients: clientes = [], agents: agentes = [], panel_users: acessos = [] } = painel ?? {};
+  const [aberta, setAberta] = useState<Aberta | null>(null);
+  if (!clientes.length) return null;
+  const ativosDe = (id: string) => acessos.filter((a) => a.client_id === id && a.active);
+  return (
+    <div className="card-graphite overflow-x-auto p-2">
+      <h2 className="px-3 py-2 text-sm font-semibold">Clientes</h2>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border text-left text-xs text-muted-foreground">
+            {["Cliente", "Agente", "Acesso ao painel", ""].map((t) => (
+              <th key={t} className="px-3 py-2 font-semibold">
+                {t}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {clientes.map((c) => (
+            <Linha
+              key={c.id}
+              cliente={c}
+              agentes={agentes.filter((a) => a.client_id === c.id)}
+              acessos={ativosDe(c.id)}
+              ocupado={ocupado}
+              executar={executar}
+              onAbrir={setAberta}
+            />
+          ))}
+        </tbody>
+      </table>
+      {aberta?.tipo === "bloquear" && (
+        <JanelaBloquear
+          cliente={aberta.cliente}
+          ocupado={ocupado}
+          executar={executar}
+          onFechar={() => setAberta(null)}
+        />
+      )}
+      {aberta?.tipo === "acesso" && (
+        <JanelaAcesso
+          cliente={aberta.cliente}
+          acessos={ativosDe(aberta.cliente.id)}
+          ocupado={ocupado}
+          executar={executar}
+          onFechar={() => setAberta(null)}
+        />
+      )}
+    </div>
+  );
+}
