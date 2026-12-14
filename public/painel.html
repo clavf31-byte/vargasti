@@ -58,6 +58,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;
   <main>
     <div class="warnbox" id="alert" hidden></div>
     <div class="kpis" id="kpis"></div>
+    <section class="card" id="recs" hidden><h2>Gravadores</h2><div class="tiles" id="recTiles"></div></section>
     <section class="card">
       <h2>Câmeras</h2>
       <div class="row"><select id="unit" aria-label="Unidade"></select><button id="vCards">Cards</button><button id="vList">Linhas</button><span class="muted">Quem tem problema aparece primeiro.</span></div>
@@ -127,6 +128,8 @@ const thumb = c => c.thumb
   ? `<div class="th"><img src="data:image/jpeg;base64,${esc(c.thumb)}" alt="Última foto de ${esc(c.name)}" data-zoom="${esc(c.key)}"><small>${esc(when(c.thumb_at))}</small></div>`
   : `<div class="th">sem foto</div>`;
 const since = c => c.status === "ok" ? "" : ` desde ${when(c.since)}`;
+const channel = c => c.channel && c.nvr ? `${c.nvr} canal ${c.channel}` : "";
+const where = c => [c.id, channel(c)].filter(Boolean).join(" · ");
 
 function render() {
   $("client").textContent = data.client;
@@ -134,21 +137,25 @@ function render() {
   $("unit").innerHTML = '<option value="">Todas as unidades</option>' + units.map(u => `<option>${esc(u)}</option>`).join("");
   $("unit").value = units.includes(chosen) ? chosen : ""; $("unit").hidden = units.length < 2;
   $("fresh").textContent = "Atualizado às " + new Date(data.now).toLocaleTimeString("pt-BR");
-  const all = cameras(), n = s => all.filter(c => c.status === s).length;
+  const everything = cameras(), all = everything.filter(c => c.kind !== "recorder"), n = s => all.filter(c => c.status === s).length;
+  const recorders = everything.filter(c => c.kind === "recorder");
   const stopped = data.agents.filter(a => !a.online);
   const down = all.filter(c => c.status === "down" && c.agent.online);
   const warnings = stopped.map(a => `Sem sinal do agente de ${a.unit} desde ${when(a.seen_at)}: a situação abaixo pode estar desatualizada.`);
+  for (const r of recorders.filter(c => c.status === "down" && c.agent.online)) warnings.push(`Gravador ${r.name} fora do ar: confira se as imagens estão sendo gravadas.`);
   if (down.length) warnings.push(`${down.length} câmera(s) fora do ar: ${down.map(c => c.name).join(", ")}`);
   if (!data.agents.length) warnings.push("Nenhum agente enviou informações ainda.");
   $("alert").hidden = !warnings.length; $("alert").innerHTML = warnings.map(esc).join("<br>");
   $("kpis").innerHTML = ORDER.slice().reverse().map(s => `<button class="kpi ${filter === s ? "on" : ""}" data-s="${s}"><b class="${ST[s][1]}">${n(s)}</b>${ST[s][0]}</button>`).join("");
 
   const rows = all.filter(c => !filter || c.status === filter).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.name.localeCompare(b.name, "pt-BR"));
+  $("recs").hidden = !recorders.length;
+  $("recTiles").innerHTML = recorders.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}"><b>${esc(c.name)}</b><span class="muted">${esc(c.id)} · ${all.filter(x => x.nvr === c.name && x.unit === c.unit).length} câmera(s)</span><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("");
   $("vCards").classList.toggle("on", view === "cards"); $("vList").classList.toggle("on", view === "list");
   $("tiles").hidden = view !== "cards"; $("list").hidden = view !== "list";
-  $("tiles").innerHTML = rows.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}">${thumb(c)}<b>${esc(c.name)}</b><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("")
+  $("tiles").innerHTML = rows.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}">${thumb(c)}<b>${esc(c.name)}</b><span class="muted">${esc(where(c))}</span><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("")
     || '<span class="muted">Nenhuma câmera nesta situação.</span>';
-  $("list").innerHTML = `<table><thead><tr><th>Foto</th><th>Câmera</th><th>Unidade</th><th>Situação</th><th>Desde</th></tr></thead><tbody>${rows.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.unit)}</td><td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table>`;
+  $("list").innerHTML = `<table><thead><tr><th>Foto</th><th>Câmera</th><th>IP</th><th>Gravador</th><th>Unidade</th><th>Situação</th><th>Desde</th></tr></thead><tbody>${rows.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.id)}</td><td>${esc(channel(c) || "—")}</td><td>${esc(c.unit)}</td><td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table>`;
 
   const events = data.agents.flatMap(a => a.events).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30);
   $("log").innerHTML = events.map(e => `<div><span class="muted">${esc(when(e.at))}</span><span><b>${esc(e.name)}</b> ${EVENT[e.status] || ""}</span></div>`).join("") || '<span class="muted">Nada aconteceu ainda.</span>';
@@ -180,7 +187,7 @@ function detail() {
   const day = spans(c, now - 86400e3, now);
   const bars = Array.from({ length: 96 }, (_, i) => { const a = now - 86400e3 + i * 900e3, hit = day.filter(s => s[0] < a + 900e3 && s[1] > a).map(s => s[2]);
     return `<i class="${a + 900e3 <= Date.parse(c.agent.since) ? "none" : ORDER.find(s => hit.includes(s)) || "ok"}"></i>`; }).join("");
-  $("det").innerHTML = `<h2>${esc(c.name)} · ${ST[c.status][0]}</h2><div class="muted">Últimas 24 horas (cinza: antes de o agente começar)</div><div class="strip">${bars}</div>
+  $("det").innerHTML = `<h2>${esc(c.name)} · ${esc(where(c))} · ${ST[c.status][0]}</h2><div class="muted">Últimas 24 horas (cinza: antes de o agente começar)</div><div class="strip">${bars}</div>
     <p><b>${up}%</b> <span class="muted">no ar desde ${esc(when(new Date(start).toISOString()))} · perda recente ${esc(c.loss ?? 0)}% ${c.ms == null ? "" : `· resposta ${esc(c.ms)} ms`}</span></p>`;
 }
 function zoom(key) {
