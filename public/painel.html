@@ -33,6 +33,7 @@ tbody tr[data-key]{color:var(--text)}
 .th small{position:absolute;left:5px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;padding:0 6px;border-radius:4px}
 .down .th img{filter:grayscale(1) brightness(.5)}
 .wrap{overflow-x:auto} table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th button{border:0;background:none;padding:0;font-weight:700} th button:hover{color:var(--accent)}
 tbody tr{cursor:pointer} td .th{width:96px} td .th small{display:none}
 .strip{display:flex;gap:1px;height:22px;margin:6px 0} .strip i{flex:1;background:var(--ok)} .strip i.down{background:var(--fail)} .strip i.shaky,.strip i.noimg{background:var(--warn)} .strip i.none{background:var(--line)}
 .log div{display:grid;grid-template-columns:120px 1fr;gap:8px}
@@ -61,7 +62,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;
     <section class="card" id="recs" hidden><h2>Gravadores</h2><div class="tiles" id="recTiles"></div></section>
     <section class="card">
       <h2>Câmeras</h2>
-      <div class="row"><select id="unit" aria-label="Unidade"></select><button id="vCards">Cards</button><button id="vList">Linhas</button><span class="muted">Quem tem problema aparece primeiro.</span></div>
+      <div class="row"><select id="unit" aria-label="Unidade"></select><button id="vCards">Cards</button><button id="vList">Linhas</button><label class="muted">Ordenar por <select id="sort"><option value="">Problemas primeiro</option><option value="name">Câmera</option><option value="ip">IP</option><option value="nvr">Gravador e canal</option><option value="unit">Unidade</option><option value="since">Problema desde</option></select></label><button id="dir" title="Inverter a ordem"></button></div>
       <div class="tiles" id="tiles"></div>
       <div class="wrap" id="list"></div>
     </section>
@@ -81,9 +82,12 @@ const EVENT = { down: "parou de responder", noimg: "ficou sem imagem", shaky: "f
 // aberto pelo link do agente (?chave=…): mesma tela, sem login, falando só com o computador que a serviu
 const KEY = new URLSearchParams(location.search).get("chave") || "";
 const BASE = KEY ? "" : API;
-let token = KEY || sessionStorage.getItem("painel.token") || "", data = null, filter = "", sel = "", view = "cards", timer = 0;
+let token = KEY || sessionStorage.getItem("painel.token") || "", data = null, filter = "", sel = "", view = "cards", sort = "", desc = false, timer = 0;
 let photos = {}; // chave da câmera -> { at, jpeg }: o servidor só manda a foto que mudou
-try { view = localStorage.getItem("painel.view") || "cards"; } catch (e) { /* sem storage: só não lembra */ }
+try {
+  view = localStorage.getItem("painel.view") || "cards";
+  [sort = "", desc = false] = JSON.parse(localStorage.getItem("painel.sort") || "[]");
+} catch (e) { /* sem storage: só não lembra */ }
 
 const when = v => { const d = new Date(typeof v === "number" ? v * 1000 : v); const day = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   const hour = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? hour : `${day} ${hour}`; };
@@ -131,6 +135,25 @@ const since = c => c.status === "ok" ? "" : ` desde ${when(c.since)}`;
 const channel = c => c.channel && c.nvr ? `${c.nvr} canal ${c.channel}` : "";
 const where = c => [c.id, channel(c)].filter(Boolean).join(" · ");
 
+// o que cada coluna compara; vazio (sem gravador, sem problema) vai sempre para o fim
+const SORT_BY = { name: c => c.name, ip: c => c.id, nvr: channel, unit: c => c.unit, since: c => c.status === "ok" ? "" : String(c.since ?? "") };
+const byText = (a, b) => a.localeCompare(b, "pt-BR", { numeric: true }); // IP .9 antes de .35; canal 2 antes de 13
+const byProblem = (a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || byText(a.name, b.name);
+function compare(a, b) {
+  const get = SORT_BY[sort];
+  if (!get) return (desc ? -1 : 1) * byProblem(a, b);
+  const x = get(a), y = get(b);
+  if (!x || !y) return !x - !y || byProblem(a, b);
+  return (desc ? -1 : 1) * byText(x, y) || byProblem(a, b);
+}
+const arrow = () => desc ? "▼" : "▲";
+const head = (by, label) => `<th aria-sort="${sort === by ? desc ? "descending" : "ascending" : "none"}"><button data-sort="${by}">${label}${sort === by ? " " + arrow() : ""}</button></th>`;
+function order(by, reverse) {
+  sort = by; desc = reverse;
+  try { localStorage.setItem("painel.sort", JSON.stringify([sort, desc])); } catch (e) { /* idem */ }
+  render();
+}
+
 function render() {
   $("client").textContent = data.client;
   const units = [...new Set(data.agents.map(a => a.unit))], chosen = $("unit").value;
@@ -148,18 +171,20 @@ function render() {
   $("alert").hidden = !warnings.length; $("alert").innerHTML = warnings.map(esc).join("<br>");
   $("kpis").innerHTML = ORDER.slice().reverse().map(s => `<button class="kpi ${filter === s ? "on" : ""}" data-s="${s}"><b class="${ST[s][1]}">${n(s)}</b>${ST[s][0]}</button>`).join("");
 
-  const rows = all.filter(c => !filter || c.status === filter).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.name.localeCompare(b.name, "pt-BR"));
+  const rows = all.filter(c => !filter || c.status === filter).sort(compare);
+  $("sort").value = sort; $("dir").textContent = arrow();
   $("recs").hidden = !recorders.length;
   $("recTiles").innerHTML = recorders.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}"><b>${esc(c.name)}</b><span class="muted">${esc(c.id)} · ${all.filter(x => x.nvr === c.name && x.unit === c.unit).length} câmera(s)</span><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("");
   $("vCards").classList.toggle("on", view === "cards"); $("vList").classList.toggle("on", view === "list");
   $("tiles").hidden = view !== "cards"; $("list").hidden = view !== "list";
   $("tiles").innerHTML = rows.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}">${thumb(c)}<b>${esc(c.name)}</b><span class="muted">${esc(where(c))}</span><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("")
     || '<span class="muted">Nenhuma câmera nesta situação.</span>';
-  $("list").innerHTML = `<table><thead><tr><th>Foto</th><th>Câmera</th><th>IP</th><th>Gravador</th><th>Unidade</th><th>Situação</th><th>Desde</th></tr></thead><tbody>${rows.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.id)}</td><td>${esc(channel(c) || "—")}</td><td>${esc(c.unit)}</td><td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table>`;
+  $("list").innerHTML = `<table><thead><tr><th>Foto</th>${head("name", "Câmera")}${head("ip", "IP")}${head("nvr", "Gravador")}${head("unit", "Unidade")}${head("", "Situação")}${head("since", "Desde")}</tr></thead><tbody>${rows.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.id)}</td><td>${esc(channel(c) || "—")}</td><td>${esc(c.unit)}</td><td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table>`;
 
   const events = data.agents.flatMap(a => a.events).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30);
   $("log").innerHTML = events.map(e => `<div><span class="muted">${esc(when(e.at))}</span><span><b>${esc(e.name)}</b> ${EVENT[e.status] || ""}</span></div>`).join("") || '<span class="muted">Nada aconteceu ainda.</span>';
 
+  for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => order(b.dataset.sort, sort === b.dataset.sort && !desc);
   for (const b of document.querySelectorAll(".kpi")) b.onclick = () => { filter = filter === b.dataset.s ? "" : b.dataset.s; render(); };
   for (const b of document.querySelectorAll("[data-key]")) {
     b.onclick = () => { sel = b.dataset.key; detail(); $("det").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
@@ -198,6 +223,8 @@ function zoom(key) {
 
 $("zc").onclick = () => $("zoom").close();
 $("unit").onchange = render;
+$("sort").onchange = () => order($("sort").value, false);
+$("dir").onclick = () => order(sort, !desc);
 for (const [id, v] of [["vCards", "cards"], ["vList", "list"]]) $(id).onclick = () => { view = v; try { localStorage.setItem("painel.view", v); } catch (e) { /* idem */ } render(); };
 $("out").onclick = () => leave();
 $("fLogin").onsubmit = async e => {
