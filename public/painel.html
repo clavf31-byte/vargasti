@@ -50,6 +50,8 @@ tbody tr{cursor:pointer} td .th{width:60px;font-size:10px} td .th small{display:
 dialog{width:min(900px,94vw);max-width:94vw;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px}
 dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;border-radius:8px}
 button:disabled{opacity:.6;cursor:default}
+footer{position:sticky;bottom:0;text-align:center;font-size:12px;padding:8px 16px;background:var(--bg);border-top:1px solid var(--line)}
+footer .warn{font-weight:700} footer a{color:var(--accent);font-weight:700;margin-left:10px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -85,6 +87,7 @@ button:disabled{opacity:.6;cursor:default}
     </aside>
     </div>
   </main>
+  <footer class="muted" id="foot"></footer>
 </div>
 <dialog id="zoom"><div class="row"><b id="zt"></b><span class="muted" id="zw" style="flex:1"></span><button id="zc">Fechar</button></div><img id="zi" alt=""></dialog>
 <script>
@@ -104,6 +107,33 @@ try {
   view = localStorage.getItem("painel.view") || "cards";
   [sort = "", desc = false] = JSON.parse(localStorage.getItem("painel.sort") || "[]");
 } catch (e) { /* sem storage: só não lembra */ }
+
+// licença no rodapé: em amarelo, com o contato, no teste, perto de vencer ou vencida
+const WHATSAPP = "https://wa.me/5551998808343?text=" + encodeURIComponent("Quero renovar a licença do VargasTI Utility");
+const WARN_DAYS = 15;
+// mesmo formato do programa: 0.1.9 → V001.9
+const version = v => { if (!v) return ""; const [a, b = 0, c = 0] = String(v).split(".").map(Number); return ` V${a}${String(b).padStart(2, "0")}${c ? "." + c : ""}`; };
+function licenseState(l, now) {
+  if (!l) return { text: "", rank: Infinity };
+  if (l.status === "blocked") return { text: "Licença bloqueada", warn: true, rank: -Infinity };
+  if (!l.until) return { text: "Licenciado", rank: Infinity };
+  const end = Date.parse(l.until), left = Math.floor((end - now) / 86400e3);
+  const day = new Date(end).toLocaleDateString("pt-BR");
+  if (end <= now) return { text: `Licença vencida em ${day}`, warn: true, rank: end };
+  const falta = left === 0 ? "vence hoje" : left === 1 ? "falta 1 dia" : `faltam ${left} dias`;
+  if (l.plan === "trial") return { text: `Licença de teste: ${falta} (até ${day})`, warn: true, rank: end };
+  return left > WARN_DAYS ? { text: `Licenciado até ${day}`, rank: end } : { text: `Sua licença ${left ? "vence em " + day + ": " + falta : "vence hoje"}`, warn: true, rank: end };
+}
+function licenseInfo() {
+  // uma unidade: a dela; todas: a que vence primeiro
+  const now = Date.parse(data.now), chosen = $("unit").value;
+  const [first] = data.agents.filter(a => !chosen || a.unit === chosen)
+    .map(a => Object.assign({ agent: a }, licenseState(a.license, now))).sort((x, y) => x.rank - y.rank);
+  const where = first && !chosen && data.agents.length > 1 ? `${first.agent.unit}: ` : "";
+  const text = first && first.text ? where + first.text : "";
+  $("foot").innerHTML = esc(`VargasTI Utility${version(first && first.agent.version)}`) + (text ? ` · <span class="${first.warn ? "warn" : ""}">${esc(text)}</span>` : "")
+    + (first && first.warn ? `<a href="${WHATSAPP}" target="_blank" rel="noopener">Falar com a VargasTI</a>` : "");
+}
 
 // botão Atualizar: espera chegar foto mais nova que a última (ou desiste depois de 2 minutos)
 let asked = null;
@@ -194,6 +224,7 @@ function render() {
   const units = [...new Set(data.agents.map(a => a.unit))], chosen = $("unit").value;
   $("unit").innerHTML = '<option value="">Todas as unidades</option>' + units.map(u => `<option>${esc(u)}</option>`).join("");
   $("unit").value = units.includes(chosen) ? chosen : ""; $("unit").hidden = units.length < 2;
+  licenseInfo();
   $("fresh").textContent = "Atualizado às " + new Date(data.now).toLocaleTimeString("pt-BR");
   const everything = cameras(), all = everything.filter(c => c.kind !== "recorder"), n = s => all.filter(c => c.status === s).length;
   const recorders = everything.filter(c => c.kind === "recorder");
