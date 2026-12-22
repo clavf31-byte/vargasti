@@ -107,7 +107,7 @@ footer .warn{font-weight:700} footer a{color:var(--accent);font-weight:700;margi
     <section class="card" id="det" hidden></section>
     <div class="split">
       <section class="card"><h2>Últimos acontecimentos</h2><div class="log" id="log" tabindex="0"></div></section>
-      <section class="card"><h2>Quem mais falhou em 24 horas</h2><div class="rank" id="rank"></div></section>
+      <section class="card"><h2>Quem mais falhou em 24 horas</h2><p class="muted" style="margin:-6px 0 8px;font-size:12px">quantas vezes saiu do normal · quanto tempo ficou assim</p><div class="rank" id="rank"></div></section>
     </div>
     </aside>
     </div>
@@ -176,12 +176,15 @@ function licenseInfo() {
 let asked = null;
 const newest = () => Object.values(photos).map(p => String(p.at)).sort().pop() || "";
 function shotButton() {
+  // quantas câmeras (fora gravadores e as que caíram) já mandaram foto mais nova que a de antes do pedido
+  const wanted = asked && data ? cameras().filter(c => c.kind !== "recorder" && c.status !== "down") : [];
+  const came = wanted.filter(c => photos[c.key] && String(photos[c.key].at) > asked.newest).length;
+  const all = asked && (wanted.length ? came >= wanted.length : newest() > asked.newest);
   const waited = asked ? Date.now() - asked.at : 0;
-  if (asked && ((newest() > asked.newest && waited >= 60000) || waited >= 120000)) asked = null;
-  const got = asked && newest() > asked.newest;
+  if (asked && ((all && waited >= 8000) || waited >= 120000)) asked = null;  // mostra "Atualizado" um instante; desiste em 2 min
   $("shot").hidden = !data.agents.some(a => a.refresh && a.online);
   $("shot").disabled = !!asked;
-  $("shot").textContent = !asked ? "Atualizar" : got ? "Atualizado" : "Aguardando foto…";
+  $("shot").textContent = !asked ? "Atualizar" : all ? "Atualizado" : wanted.length ? `Aguardando fotos… ${came} de ${wanted.length}` : "Aguardando foto…";
 }
 async function shot() {
   asked = { at: Date.now(), newest: newest() };
@@ -216,7 +219,7 @@ async function load() {
     if (KEY && e.status) { show("app"); $("alert").hidden = false; $("alert").textContent = e.message; }
     $("fresh").textContent = "Sem conexão. Tentando de novo…";
   }
-  timer = setTimeout(load, asked && newest() <= asked.newest ? 4000 : 15000);
+  timer = setTimeout(load, asked ? 4000 : 15000);
 }
 
 function keepPhotos(out) {
@@ -353,7 +356,7 @@ function ranking(all) {
     return { c, times, ms: out.reduce((sum, s) => sum + s[1] - s[0], 0), down: out.some(s => s[2] === "down") };
   }).filter(r => r.times || r.ms).sort((a, b) => b.times - a.times || b.ms - a.ms).slice(0, 6);
   const most = Math.max(1, ...rows.map(r => r.times));
-  $("rank").innerHTML = rows.map(r => `<button class="${r.down ? "down" : ""}" data-key="${esc(r.c.key)}"><span><b>${esc(r.c.name)}</b> <span class="muted">${esc(r.c.id)}</span></span><span>${r.times}× · ${esc(span(r.ms))}</span><i style="width:${Math.max(4, 100 * r.times / most)}%"></i></button>`).join("")
+  $("rank").innerHTML = rows.map(r => `<button class="${r.down ? "down" : ""}" data-key="${esc(r.c.key)}"><span><b>${esc(r.c.name)}</b> <span class="muted">${esc(r.c.id)}</span></span><span>${r.times} ${r.times === 1 ? "vez" : "vezes"} · ${esc(span(r.ms))}</span><i style="width:${Math.max(4, 100 * r.times / most)}%"></i></button>`).join("")
     || '<span class="muted">Ninguém falhou. Tudo certo.</span>';
 }
 // em duas colunas o histórico abre ao lado, sem mexer na página; numa só, ele está embaixo da lista
