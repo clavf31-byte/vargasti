@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://dajeqgabrwtkmguykuli.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://dajeqgabrwtkmguykuli.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Monitoramento do CFTV · VargasTI</title>
 <style>
 :root{color-scheme:dark;--bg:#070E21;--card:#0E1830;--text:#e6e8ec;--muted:#AAB7D4;--line:#22325A;--accent:#42C0DE;--ok:#4cc26b;--fail:#ff6b6b;--warn:#f0a83a;--soft:#132444}
@@ -48,8 +48,30 @@ tbody tr{cursor:pointer} td .th{width:60px;font-size:10px} td .th small{display:
 .rank button{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-content:center;width:100%;min-height:36px;border:0;background:none;padding:0;text-align:left}
 .rank i{grid-column:1/-1;height:4px;border-radius:2px;background:var(--warn)} .rank button.down i{background:var(--fail)}
 dialog{width:min(900px,94vw);max-width:94vw;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px}
+button.live{background:var(--accent);color:#04202a;border-color:var(--accent);font-weight:700}
+button.rec{background:#3a1216;border-color:#e5484d;color:#ffb4b6}
+.zv{position:relative} .zb{position:absolute;left:10px;top:10px;border-radius:5px;padding:2px 9px;font-weight:700;font-size:12px;color:#fff;background:#e5484d}
+#zm{margin:8px 0 0;min-height:1.2em}
 dialog::backdrop{background:rgba(0,0,0,.6)} dialog img{display:block;width:100%;border-radius:8px}
 button:disabled{opacity:.6;cursor:default}
+/* árvore por gravador */
+.grp{margin-bottom:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.gh{display:flex;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;background:var(--card);width:100%;border:0;border-radius:0;text-align:left;color:var(--text)}
+.gh:hover{background:var(--soft)} .chev{color:var(--muted);transition:.15s;display:inline-block} .grp.open .chev{transform:rotate(90deg)}
+.gd{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none} .gd.down{background:var(--fail)} .gd.warn{background:var(--warn)}
+.gs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap} .pill{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 9px;color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:#2c6b40} .pill.fail{color:var(--fail);border-color:#7a3333} .pill.warn{color:var(--warn);border-color:#7a5a22}
+.gb{display:none;padding:10px;border-top:1px solid var(--line)} .grp.open .gb{display:block}
+.gb .note{margin:0 0 8px;padding:6px 10px;border:1px solid #7a3333;background:#2a1216;color:#ffb4b6;border-radius:8px;font-size:13px}
+.unith{margin:6px 0;color:var(--muted);font-weight:700}
+/* contas do painel */
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px;margin:8px 0}
+.fm label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)} .fm input,.fm select{width:100%;color:var(--text)} .fm .full{grid-column:1/-1}
+.opr{display:grid;grid-template-columns:34px 1.3fr 170px 130px auto;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;color:var(--accent)}
+.opr.off{opacity:.6} .opr small{display:block;color:var(--muted)} .lk{display:flex;gap:12px;justify-content:flex-end;font-size:13px}
+.lk a{color:var(--accent);cursor:pointer} .lk a.red{color:var(--fail)}
+#dOps,#dAud{width:min(980px,96vw)} .tw{max-height:60vh;overflow:auto}
 footer{position:sticky;bottom:0;text-align:center;font-size:12px;padding:8px 16px;background:var(--bg);border-top:1px solid var(--line)}
 footer .warn{font-weight:700} footer a{color:var(--accent);font-weight:700;margin-left:10px;white-space:nowrap}
 </style>
@@ -68,15 +90,15 @@ footer .warn{font-weight:700} footer a{color:var(--accent);font-weight:700;margi
     <button class="primary">Salvar</button><p class="fail" id="pwdErr" role="alert"></p></form>
 </div>
 <div id="app" hidden>
-  <header><h1><span id="client"></span> <span class="muted">· monitoramento do CFTV</span></h1><span class="muted" id="fresh"></span><button id="out">Sair</button></header>
+  <header><h1><span id="client"></span> <span class="muted">· monitoramento do CFTV</span></h1><span class="muted" id="fresh"></span><span class="muted" id="me"></span><button id="bOps" hidden>Operadores</button><button id="bAud" hidden>Registro de acessos</button><button id="out">Sair</button></header>
   <main>
     <div class="warnbox" id="alert" hidden></div>
+    <div class="warnbox" id="setup" hidden>Este link dá acesso a todos. Crie o administrador do painel para entrar com usuário e senha. <button id="bSetup" class="primary">Criar administrador</button></div>
     <div class="top"><div class="kpis" id="kpis"></div><div class="recs" id="recs" hidden aria-label="Gravadores"></div></div>
     <div class="cols">
     <section class="card">
       <div class="row bar"><h2>Câmeras</h2><button id="shot" class="primary" hidden>Atualizar</button><select id="unit" aria-label="Unidade"></select><button id="vCards">Cards</button><button id="vList">Linhas</button><label class="muted">Ordenar por <select id="sort"><option value="">Problemas primeiro</option><option value="name">Câmera</option><option value="ip">IP</option><option value="nvr">Gravador e canal</option><option value="unit">Unidade</option><option value="since">Problema desde</option></select></label><button id="dir" title="Inverter a ordem"></button></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="wrap" id="list"></div>
+      <div id="groups"></div>
     </section>
     <aside class="side">
     <section class="card" id="det" hidden></section>
@@ -89,7 +111,18 @@ footer .warn{font-weight:700} footer a{color:var(--accent);font-weight:700;margi
   </main>
   <footer class="muted" id="foot"></footer>
 </div>
-<dialog id="zoom"><div class="row"><b id="zt"></b><span class="muted" id="zw" style="flex:1"></span><button id="zc">Fechar</button></div><img id="zi" alt=""></dialog>
+<dialog id="dSetup"><form id="fSetup"><h2>Administrador do painel</h2><p class="muted">Quem cria e cuida dos operadores. Depois disso o link com chave deixa de valer e todos entram com usuário e senha.</p>
+  <div class="fm"><label>Nome<input id="sName" placeholder="Ex.: Responsável de TI" required></label><label>Usuário<input id="sUser" placeholder="Ex.: admin" autocomplete="username" required></label>
+  <label>Senha (8 ou mais)<input type="password" id="sPwd" autocomplete="new-password" minlength="8" required></label><label>Repita a senha<input type="password" id="sPwd2" autocomplete="new-password" required></label>
+  <p class="full fail" id="sErr" role="alert"></p><div class="full row" style="justify-content:flex-end;margin:0"><button type="button" id="sCancel">Cancelar</button><button class="primary">Criar administrador</button></div></div></form></dialog>
+<dialog id="dOps"><div class="row"><b style="flex:1;font-size:16px">Operadores</b><button id="oNew" class="primary">+ Novo operador</button><button id="oClose">Fechar</button></div>
+  <div id="oForm" hidden><div class="fm"><label>Nome<input id="oName" placeholder="Ex.: Carla Lima"></label><label>Usuário (para entrar)<input id="oUser" placeholder="Ex.: carla" autocomplete="off"></label>
+   <label>Senha provisória<input id="oPwd" autocomplete="off"></label><label>Nível de acesso<select id="oLvl"><option value="0">Só ver foto e situação</option><option value="1">Ver ao vivo</option><option value="2">Ver e gravar</option></select></label>
+   <div class="full muted" id="oHint"></div><div class="full fail" id="oErr" role="alert"></div><div class="full row" style="justify-content:flex-end;margin:0"><button id="oCancel">Cancelar</button><button id="oOk" class="primary">Criar operador</button></div></div></div>
+  <div id="oMade" class="warnbox" style="border-color:var(--ok);color:var(--text);background:rgba(76,194,107,.08)" hidden></div><div class="tw" id="oList"></div>
+  <p class="muted" style="font-size:12px">Quem cria é o administrador do painel. A senha provisória é trocada no primeiro acesso. 5 senhas erradas bloqueiam a conta até você desbloquear.</p></dialog>
+<dialog id="dAud"><div class="row"><b style="flex:1;font-size:16px">Registro de acessos · últimos 30 dias</b><button id="aClose">Fechar</button></div><div class="tw" id="aList"></div></dialog>
+<dialog id="zoom"><div class="row"><b id="zt"></b><span class="muted" id="zw" style="flex:1"></span><button id="zl" class="live" hidden>▶ Ver ao vivo</button><button id="zs" hidden>■ Parar</button><button id="zr" class="rec" hidden>⏺ Gravar 1 minuto</button><button id="zc">Fechar</button></div><div class="zv"><img id="zi" alt=""><span id="zb" class="zb" hidden></span></div><p id="zm" class="muted" aria-live="polite"></p></dialog>
 <script>
 "use strict";
 const API = "https://dajeqgabrwtkmguykuli.supabase.co/functions/v1";
@@ -100,7 +133,8 @@ const ORDER = ["down", "noimg", "shaky", "ok"];
 const EVENT = { down: "parou de responder", noimg: "ficou sem imagem", shaky: "ficou instável", ok: "voltou ao normal" };
 // aberto pelo link do agente (?chave=…): mesma tela, sem login, falando só com o computador que a serviu
 const KEY = new URLSearchParams(location.search).get("chave") || "";
-const BASE = KEY ? "" : API;
+const LOCAL = !!document.querySelector("meta[name=vt-local]"); // página servida pelo agente (rede do cliente)
+const BASE = KEY || LOCAL ? "" : API;
 let token = KEY || sessionStorage.getItem("painel.token") || "", data = null, filter = "", sel = "", view = "cards", sort = "", desc = false, timer = 0;
 let photos = {}; // chave da câmera -> { at, jpeg }: o servidor só manda a foto que mudou
 try {
@@ -172,8 +206,9 @@ async function load() {
     const have = Object.fromEntries(Object.entries(photos).map(([k, p]) => [k, p.at]));
     const out = await call("data", { have });
     if (out.must_change) return show("gPwd");
-    keepPhotos(out); data = out; show("app"); render();
+    keepPhotos(out); data = out; show("app"); render(); account();
   } catch (e) {
+    if (KEY && e.status === 401) { sessionStorage.removeItem("painel.token"); return location.replace(location.pathname); } // o link com chave deixou de valer: entra por usuário e senha
     if ((e.status === 401 || e.status === 403) && !KEY) return leave(e.message);
     if (KEY && e.status) { show("app"); $("alert").hidden = false; $("alert").textContent = e.message; }
     $("fresh").textContent = "Sem conexão. Tentando de novo…";
@@ -218,6 +253,36 @@ function order(by, reverse) {
   render();
 }
 
+// árvore: unidade › gravador › câmeras (e "Câmeras diretas" para as que não estão em gravador)
+let openG = {};
+try { openG = JSON.parse(localStorage.getItem("painel.open") || "{}"); } catch (e) { /* idem */ }
+function groupsHtml(rows, recorders, all, units) {
+  const groups = new Map(); // chave -> { unit, name, rec, cams }
+  const slot = (unit, name) => { const k = unit + "\u0001" + name; if (!groups.has(k)) groups.set(k, { k, unit, name, rec: recorders.find(r => r.unit === unit && r.name === name) || null, cams: [] }); return groups.get(k); };
+  for (const r of recorders) slot(r.unit, r.name);
+  for (const c of all) slot(c.unit, c.nvr || "").total = (slot(c.unit, c.nvr || "").total || 0) + 1;
+  for (const c of rows) slot(c.unit, c.nvr || "").cams.push(c);
+  const list = [...groups.values()].filter(g => g.total || g.rec).filter(g => !filter || g.cams.length)
+    .sort((a, b) => a.unit.localeCompare(b.unit, "pt-BR") || (!a.name) - (!b.name) || byText(a.name || "~", b.name || "~"));
+  if (!list.length) return '<span class="muted">Nenhuma câmera nesta situação.</span>';
+  let out = "", lastUnit = null;
+  for (const g of list) {
+    if (units.length > 1 && g.unit !== lastUnit) out += `<div class="unith">${esc(g.unit)}</div>`;
+    lastUnit = g.unit;
+    const mine = all.filter(c => c.unit === g.unit && (c.nvr || "") === g.name), n = s => mine.filter(c => c.status === s).length;
+    const worst = g.rec && g.rec.status === "down" ? "down" : n("down") ? "down" : n("noimg") || n("shaky") || (g.rec && g.rec.status !== "ok") ? "warn" : "";
+    const label = g.name || "Câmeras diretas", sub = g.name ? (g.rec ? g.rec.id : "") : "sem gravador";
+    const key = g.k, isOpen = openG[key] !== false;
+    const pills = (g.rec && g.rec.status !== "ok" ? `<span class="pill fail">Gravador ${esc(ST[g.rec.status][0].toLowerCase())}${esc(since(g.rec))}</span>` : "")
+      + `<span class="pill ok">${n("ok")} online</span>` + (n("noimg") + n("shaky") ? `<span class="pill warn">${n("noimg") + n("shaky")} com aviso</span>` : "") + (n("down") ? `<span class="pill fail">${n("down")} fora</span>` : "");
+    const body = view === "cards"
+      ? `<div class="tiles">${g.cams.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}">${thumb(c)}<b>${esc(c.name)}</b><span class="muted">${esc(g.name ? (c.channel ? "canal " + c.channel + " · " : "") + c.id : c.id)}</span><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("")}</div>`
+      : `<div class="wrap"><table><thead><tr><th>Foto</th>${head("name", "Câmera")}${head("ip", "IP")}${g.name ? head("nvr", "Canal") : ""}${head("", "Situação")}${head("since", "Desde")}</tr></thead><tbody>${g.cams.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.id)}</td>${g.name ? `<td>${esc(c.channel || "—")}</td>` : ""}<td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table></div>`;
+    out += `<div class="grp ${isOpen ? "open" : ""}"><button class="gh" data-g="${esc(key)}"><span class="chev">▶</span><span class="gd ${worst}"></span>${g.rec ? `<b data-key="${esc(g.rec.key)}" style="text-decoration:underline dotted">${esc(label)}</b>` : `<b>${esc(label)}</b>`}<span class="muted">${esc(sub)}</span><span class="gs">${pills}</span></button>`
+      + `<div class="gb">${g.rec && g.rec.status === "down" && g.rec.agent.online ? '<div class="note">O gravador não responde: confira se as imagens estão sendo gravadas. As câmeras abaixo mostram a situação delas.</div>' : ""}${body}</div></div>`;
+  }
+  return out;
+}
 function render() {
   $("client").textContent = data.client;
   shotButton();
@@ -240,13 +305,10 @@ function render() {
   const rows = all.filter(c => !filter || c.status === filter).sort(compare);
   $("sort").value = sort; $("dir").textContent = arrow();
   $("sort").parentElement.hidden = $("dir").hidden = view === "list"; // nas linhas, ordena pelo título da coluna
-  $("recs").hidden = !recorders.length;
-  $("recs").innerHTML = recorders.map(c => `<button class="rec ${c.status}" data-key="${esc(c.key)}"><b>${esc(c.name)}</b><span class="muted">${esc(c.id)} · ${all.filter(x => x.nvr === c.name && x.unit === c.unit).length} câmera(s)</span><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></button>`).join("");
+  $("recs").hidden = true; // os gravadores agora são os grupos da lista
   $("vCards").classList.toggle("on", view === "cards"); $("vList").classList.toggle("on", view === "list");
-  $("tiles").hidden = view !== "cards"; $("list").hidden = view !== "list";
-  $("tiles").innerHTML = rows.map(c => `<div role="button" tabindex="0" class="card tile ${c.status}" data-key="${esc(c.key)}">${thumb(c)}<b>${esc(c.name)}</b><span class="muted">${esc(where(c))}</span><span class="${ST[c.status][1]}">${ST[c.status][0]}${esc(since(c))}</span></div>`).join("")
-    || '<span class="muted">Nenhuma câmera nesta situação.</span>';
-  $("list").innerHTML = `<table><thead><tr><th>Foto</th>${head("name", "Câmera")}${head("ip", "IP")}${head("nvr", "Gravador")}${units.length > 1 ? head("unit", "Unidade") : ""}${head("", "Situação")}${head("since", "Desde")}</tr></thead><tbody>${rows.map(c => `<tr class="${c.status}" tabindex="0" data-key="${esc(c.key)}"><td>${thumb(c)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.id)}</td><td>${esc(channel(c) || "—")}</td>${units.length > 1 ? `<td>${esc(c.unit)}</td>` : ""}<td class="${ST[c.status][1]}">${ST[c.status][0]}</td><td class="muted">${c.status === "ok" ? "—" : esc(when(c.since))}</td></tr>`).join("")}</tbody></table>`;
+  $("groups").innerHTML = groupsHtml(rows, recorders, all, units);
+  for (const g of document.querySelectorAll(".gh")) g.onclick = () => { const k = g.dataset.g; openG[k] = g.parentElement.classList.toggle("open"); try { localStorage.setItem("painel.open", JSON.stringify(openG)); } catch (e) { /* idem */ } };
 
   const events = data.agents.filter(a => !$("unit").value || a.unit === $("unit").value).flatMap(a => a.events)
     .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200);
@@ -261,6 +323,7 @@ function render() {
     b.onclick = () => { sel = b.dataset.key; detail(); reveal(); };
     b.onkeydown = e => { if (e.key === "Enter") b.onclick(); };
   }
+  for (const b of document.querySelectorAll(".gh [data-key]")) b.onclick = e => { e.stopPropagation(); sel = b.dataset.key; detail(); reveal(); }; // nome do gravador: abre o detalhe, não fecha o grupo
   for (const i of document.querySelectorAll("img[data-zoom]")) i.onclick = e => { e.stopPropagation(); zoom(i.dataset.zoom); };
   detail();
 }
@@ -307,8 +370,44 @@ function detail() {
 function zoom(key) {
   const c = cameras().find(x => x.key === key); if (!c || !c.thumb) return;
   $("zt").textContent = `${c.name} · ${ST[c.status][0]}`; $("zw").textContent = "foto das " + when(c.thumb_at);
-  $("zi").src = "data:image/jpeg;base64," + c.thumb; $("zi").alt = `Última foto de ${c.name}`; $("zoom").showModal();
+  $("zi").src = "data:image/jpeg;base64," + c.thumb; $("zi").alt = `Última foto de ${c.name}`; $("zm").textContent = "";
+  zcam = (KEY || LOCAL) && c.agent.live ? c : null; zPhoto = $("zi").src; zWhen = $("zw").textContent; liveView(false);
+  $("zl").hidden = !zcam;   // ao vivo: só no link local do painel (rede do cliente)
+  if (!$("zoom").open) $("zoom").showModal();
 }
+
+// ver ao vivo e gravar 1 minuto: só pelo link local (o vídeo não sai da rede do cliente)
+const lq = () => KEY ? "chave=" + encodeURIComponent(KEY) : "s=" + encodeURIComponent(token); // quem está vendo, no endereço do vídeo
+let zcam = null, zPhoto = "", zWhen = "", zEnd = 0, zTimer = 0, zRec = 0;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, "0")}`;
+function liveView(on) {
+  clearInterval(zTimer); zEnd = on ? Date.now() + 300000 : 0;
+  $("zl").hidden = on || !zcam; $("zs").hidden = !on; $("zr").hidden = !on || !(zcam && zcam.agent.record); $("zb").hidden = !on;
+  if (!on) { $("zi").src = zPhoto; $("zw").textContent = zWhen; $("zb").textContent = ""; return; }
+  $("zb").textContent = "● AO VIVO"; $("zm").textContent = "";
+  $("zi").src = `/live?${lq()}&cam=${encodeURIComponent(zcam.id)}&t=${Date.now()}`;
+  zTimer = setInterval(() => { const left = Math.round((zEnd - Date.now()) / 1000); if (left <= 0) { liveView(false); $("zm").textContent = "O ao vivo parou sozinho (5 minutos)."; } else if (!zRec) $("zw").textContent = "fecha sozinho em " + mmss(left); }, 1000);
+}
+$("zi").onerror = async () => {
+  if (!zEnd) return; liveView(false);
+  let why = "Não consegui abrir a câmera ao vivo."; try { why = (await call("live_state", { cam: zcam.id })).live_error || why; } catch (e) { /* mantém o texto */ }
+  $("zm").textContent = why;
+};
+$("zl").onclick = () => liveView(true);
+$("zs").onclick = () => liveView(false);
+$("zr").onclick = async () => {
+  const cam = zcam; if (!cam) return; $("zr").disabled = true;
+  try { await call("record", { cam: cam.id }); } catch (e) { $("zr").disabled = false; $("zm").textContent = e.message; return; }
+  clearInterval(zRec); zRec = setInterval(async () => {
+    let st; try { st = await call("record_state", { cam: cam.id }); } catch (e) { return; }
+    if (st.state === "gravando") { $("zb").textContent = `● GRAVANDO ${mmss(st.seconds - st.left)} / ${mmss(st.seconds)}`; $("zm").textContent = ""; return; }
+    clearInterval(zRec); zRec = 0; $("zr").disabled = false; if (zEnd) $("zb").textContent = "● AO VIVO";
+    $("zm").innerHTML = st.state === "pronto"
+      ? `<span style="color:var(--ok)">✔ Gravado: 1 minuto · ${(st.size / 1048576).toFixed(1)} MB.</span> <a href="/clip?${lq()}&cam=${encodeURIComponent(cam.id)}" style="color:var(--accent)">Baixar</a> <span>· salvo em ${esc(st.folder)}\\${esc(st.file)}</span>`
+      : `Não consegui gravar: ${esc(st.error || "tente de novo")}`;
+  }, 1000);
+};
+$("zoom").addEventListener("close", () => { liveView(false); clearInterval(zRec); zRec = 0; $("zr").disabled = false; $("zl").hidden = true; });
 
 $("zc").onclick = () => $("zoom").close();
 $("shot").onclick = shot;
@@ -316,7 +415,7 @@ $("unit").onchange = render;
 $("sort").onchange = () => order($("sort").value, false);
 $("dir").onclick = () => order(sort, !desc);
 for (const [id, v] of [["vCards", "cards"], ["vList", "list"]]) $(id).onclick = () => { view = v; try { localStorage.setItem("painel.view", v); } catch (e) { /* idem */ } render(); };
-$("out").onclick = () => leave();
+$("out").onclick = async () => { if (LOCAL && !KEY) { try { await call("logout"); } catch (e) { /* sai de qualquer jeito */ } } leave(); };
 $("fLogin").onsubmit = async e => {
   e.preventDefault(); $("loginErr").textContent = "";
   try { token = ""; await call("login", { email: $("email").value, password: $("pwd").value }); $("pwd").value = ""; load(); } catch (err) { $("loginErr").textContent = err.message; }
@@ -326,7 +425,66 @@ $("fPwd").onsubmit = async e => {
   if ($("new1").value !== $("new2").value) return ($("pwdErr").textContent = "As senhas não são iguais.");
   try { await call("change_password", { password: $("new1").value }); $("new1").value = $("new2").value = ""; load(); } catch (err) { $("pwdErr").textContent = err.message; }
 };
+// ---------- conta de quem está vendo, operadores e registro (só no painel do agente)
+function account() {
+  const me = data.me;
+  $("me").textContent = me && me.role !== "legacy" ? `${me.name} · ${me.role === "admin" ? "administrador" : ["só vê", "vê ao vivo", "vê e grava"][me.level]}` : "";
+  $("setup").hidden = !(me && me.role === "legacy");
+  $("bOps").hidden = $("bAud").hidden = !(me && me.role === "admin");
+  $("out").hidden = !!(me && me.role === "legacy");
+}
+$("bSetup").onclick = () => { $("sErr").textContent = ""; $("dSetup").showModal(); };
+$("sCancel").onclick = () => $("dSetup").close();
+$("fSetup").onsubmit = async e => {
+  e.preventDefault(); $("sErr").textContent = "";
+  if ($("sPwd").value !== $("sPwd2").value) return ($("sErr").textContent = "As senhas não são iguais.");
+  try { await call("setup_admin", { name: $("sName").value, user: $("sUser").value, password: $("sPwd").value }); sessionStorage.setItem("painel.token", token); location.replace(location.pathname); }
+  catch (err) { $("sErr").textContent = err.message; }
+};
+const LEVELS = ["Só ver foto e situação", "Ver ao vivo", "Ver e gravar"], HINTS = ["Vê a foto e a situação das câmeras. Não abre vídeo.", "Vê a foto e abre a câmera ao vivo. Não grava.", "Vê ao vivo e pode gravar 1 minuto."];
+const initials = n => n.split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+function opsList(users) {
+  $("oList").innerHTML = '<div class="muted" style="font-size:12px;display:grid;grid-template-columns:34px 1.3fr 170px 130px auto;gap:12px;padding:6px 2px"><span></span><span>Operador</span><span>Nível</span><span>Situação</span><span></span></div>'
+    + users.filter(u => u.role !== "admin").map(u => `<div class="opr ${u.active ? "" : "off"}"><div class="av">${esc(initials(u.name))}</div><div><b>${esc(u.name)}</b><small>${esc(u.user)}</small></div>
+    <select data-lvl="${esc(u.user)}">${LEVELS.map((l, i) => `<option value="${i}" ${i === u.level ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <span class="pill ${u.locked || !u.active ? "fail" : "ok"}" style="justify-self:start">${u.locked ? "Bloqueado: 5 senhas erradas" : u.active ? "Ativo" : "Bloqueado"}</span>
+    <div class="lk"><a data-do="operator_reset" data-u="${esc(u.user)}">Trocar senha</a>${u.locked ? `<a data-do="operator_unlock" data-u="${esc(u.user)}">Desbloquear</a>` : `<a data-do="operator_active" data-u="${esc(u.user)}" data-on="${u.active ? 0 : 1}">${u.active ? "Bloquear" : "Reativar"}</a>`}<a class="red" data-do="operator_delete" data-u="${esc(u.user)}">Excluir</a></div></div>`).join("")
+    || '<p class="muted">Nenhum operador ainda. Clique em "+ Novo operador".</p>';
+  for (const sel of document.querySelectorAll("[data-lvl]")) sel.onchange = async () => { try { await call("operator_save", { user: sel.dataset.lvl, level: +sel.value }); } catch (e) { $("oErr").textContent = e.message; } };
+  for (const a of document.querySelectorAll("[data-do]")) a.onclick = async () => {
+    const u = a.dataset.u, what = a.dataset.do; $("oMade").hidden = true;
+    if (what === "operator_delete" && !confirm(`Excluir ${u}? O registro de acessos dessa pessoa continua guardado.`)) return;
+    try {
+      const out = await call(what, { user: u, active: a.dataset.on === "1" });
+      if (out.password) { $("oMade").hidden = false; $("oMade").innerHTML = `Nova senha provisória de <b>${esc(u)}</b>: <b>${esc(out.password)}</b><br><span class="muted">Passe à pessoa. Ela troca no próximo acesso.</span>`; }
+      opsList((await call("operators")).users);
+    } catch (e) { $("oMade").hidden = false; $("oMade").textContent = e.message; }
+  };
+}
+$("bOps").onclick = async () => { $("oForm").hidden = true; $("oMade").hidden = true; $("dOps").showModal(); try { opsList((await call("operators")).users); } catch (e) { $("oList").textContent = e.message; } };
+$("oClose").onclick = () => $("dOps").close();
+$("oNew").onclick = () => { $("oForm").hidden = false; $("oMade").hidden = true; $("oErr").textContent = ""; $("oName").value = $("oUser").value = $("oPwd").value = ""; $("oLvl").value = "0"; $("oHint").textContent = HINTS[0]; $("oName").focus(); };
+$("oLvl").onchange = () => { $("oHint").textContent = HINTS[$("oLvl").value]; };
+$("oCancel").onclick = () => { $("oForm").hidden = true; };
+$("oOk").onclick = async () => {
+  $("oErr").textContent = "";
+  try {
+    const out = await call("operator_create", { name: $("oName").value, user: $("oUser").value, password: $("oPwd").value, level: +$("oLvl").value });
+    $("oForm").hidden = true; $("oMade").hidden = false;
+    $("oMade").innerHTML = `✔ Operador criado. Passe estes dados à pessoa:<br><b>Usuário:</b> ${esc(out.user)} &nbsp; <b>Senha provisória:</b> ${esc(out.password)} &nbsp; <b>Nível:</b> ${esc(LEVELS[$("oLvl").value])}<br><span class="muted">No primeiro acesso ela troca a senha.</span>`;
+    opsList((await call("operators")).users);
+  } catch (e) { $("oErr").textContent = e.message; }
+};
+$("bAud").onclick = async () => {
+  $("aList").textContent = "Carregando…"; $("dAud").showModal();
+  try {
+    const { rows } = await call("audit");
+    $("aList").innerHTML = `<table><thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th><th>Câmera</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(new Date(r.at).toLocaleString("pt-BR"))}</td><td>${esc(r.who)}</td><td>${esc(r.what)}</td><td>${esc(r.cam || "—")}</td></tr>`).join("")}</tbody></table>` || "";
+  } catch (e) { $("aList").textContent = e.message; }
+};
+$("aClose").onclick = () => $("dAud").close();
 if (KEY) $("out").hidden = true;
+if (LOCAL) { $("email").type = "text"; $("email").placeholder = "Usuário"; $("email").autocomplete = "username"; }
 if (token) load(); else show("gLogin");
 </script>
 </body>
