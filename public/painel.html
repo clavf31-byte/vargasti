@@ -34,6 +34,9 @@ tbody tr[data-key]{color:var(--text)}
 .th img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
 .th small{position:absolute;left:5px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;padding:0 6px;border-radius:4px}
 .down .th img{filter:grayscale(1) brightness(.5)}
+.th.old img{filter:grayscale(.7) brightness(.55)}
+.th.old small{background:#b7791f;color:#fff;font-weight:600}
+td .th.old::after{content:"antiga";position:absolute;inset:auto 0 0 0;background:#b7791f;color:#fff;font-size:9px;text-align:center}
 .wrap{overflow-x:auto} table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th button{border:0;background:none;padding:0;font-weight:700} th button:hover{color:var(--accent)}
 tbody tr{cursor:pointer} td .th{width:60px;font-size:10px} td .th small{display:none}
@@ -227,8 +230,10 @@ function keepPhotos(out) {
 }
 const cameras = () => data.agents.flatMap(a => a.cameras.map(c => Object.assign({ key: a.unit + "|" + c.id, unit: a.unit, agent: a }, c)))
   .filter(c => !$("unit").value || c.unit === $("unit").value);
+const OLD_PHOTO = 30 * 60000; // foto com mais de 30 minutos: destacada para ninguém achar que é o que a câmera vê agora
+const stale = c => c.thumb_at && Date.now() - new Date(c.thumb_at).getTime() > OLD_PHOTO;
 const thumb = c => c.thumb
-  ? `<div class="th"><img src="data:image/jpeg;base64,${esc(c.thumb)}" alt="Última foto de ${esc(c.name)}" data-zoom="${esc(c.key)}"><small>${esc(when(c.thumb_at))}</small></div>`
+  ? `<div class="th${stale(c) ? " old" : ""}" ${stale(c) ? `title="Foto antiga, das ${esc(when(c.thumb_at))}"` : ""}><img src="data:image/jpeg;base64,${esc(c.thumb)}" alt="Última foto de ${esc(c.name)}" data-zoom="${esc(c.key)}"><small>${stale(c) ? "foto antiga · " : ""}${esc(when(c.thumb_at))}</small></div>`
   : `<div class="th">sem foto</div>`;
 const since = c => c.status === "ok" ? "" : ` desde ${when(c.since)}`;
 const channel = c => c.channel && c.nvr ? `${c.nvr} canal ${c.channel}` : "";
@@ -369,7 +374,7 @@ function detail() {
 }
 function zoom(key) {
   const c = cameras().find(x => x.key === key); if (!c || !c.thumb) return;
-  $("zt").textContent = `${c.name} · ${ST[c.status][0]}`; $("zw").textContent = "foto das " + when(c.thumb_at);
+  $("zt").textContent = `${c.name} · ${ST[c.status][0]}`; $("zw").textContent = (stale(c) ? "FOTO ANTIGA, das " : "foto das ") + when(c.thumb_at);
   $("zi").src = "data:image/jpeg;base64," + c.thumb; $("zi").alt = `Última foto de ${c.name}`; $("zm").textContent = "";
   zcam = (KEY || LOCAL) && c.agent.live ? c : null; zPhoto = $("zi").src; zWhen = $("zw").textContent; liveView(false);
   $("zl").hidden = !zcam;   // ao vivo: só no link local do painel (rede do cliente)
